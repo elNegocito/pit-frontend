@@ -40,11 +40,14 @@ Deno.serve(async (req) => {
   }
   if ((pdfBase64.length * 3) / 4 > MAX_PDF_BYTES) return reply({ result: "bad_request" }, 413);
 
-  // Runs as the caller: RLS only lets the admin read CTAL data.
+  // Runs as the caller. Sending requires admin privileges independently of report access.
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
     auth: { persistSession: false },
   });
+  const { data: isAdmin, error: roleError } = await supabase.rpc("is_admin");
+  if (roleError || isAdmin !== true) return reply({ result: "forbidden" }, 403);
+
   const [{ data: week }, { data: carrier }] = await Promise.all([
     supabase.from("ctal_weeks").select("week_start, pay_date").eq("id", weekId).maybeSingle(),
     // The recipient always comes from the carrier record, never from the request.

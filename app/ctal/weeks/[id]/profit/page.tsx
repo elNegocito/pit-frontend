@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { requireCtalReader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { byCarrier, money, profitRows, sumProfit } from "@/lib/ctal/compute";
 import { loadWeek } from "@/lib/ctal/queries";
@@ -11,7 +11,7 @@ const th = "border-b border-rule bg-pine-50 px-3 py-2 text-right text-xs font-se
 const td = "border-b border-rule px-3 py-2 text-right text-sm tabular-nums whitespace-nowrap";
 
 export default async function ProfitPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireCtalReader();
   const { id } = await params;
   const { week, loads } = await loadWeek(await createClient(), id);
   const rows = profitRows(loads);
