@@ -11,7 +11,7 @@ const th = "border-b border-rule bg-pine-50 px-3 py-2 text-right text-xs font-se
 const td = "border-b border-rule px-3 py-2 text-right text-sm tabular-nums whitespace-nowrap";
 
 export default async function ProfitPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireCtalReader();
+  const { role } = await requireCtalReader();
   const { id } = await params;
   const { week, loads } = await loadWeek(await createClient(), id);
   const rows = profitRows(loads);
@@ -20,7 +20,7 @@ export default async function ProfitPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <WeekHeader week={week} active="profit">
+      <WeekHeader week={week} active="profit" readOnly={role === "ctal_viewer"}>
         <ProfitActions week={week} rows={loads} />
       </WeekHeader>
       {rows.length === 0 ? (

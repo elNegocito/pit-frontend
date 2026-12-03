@@ -12,15 +12,21 @@ const TABS = [
   { href: "/ctal/help", label: "Tutorials" },
 ];
 
-export function CtalNav({ readOnly }: { readOnly: boolean }) {
+export function CtalNav({ readOnly, logo }: { readOnly: boolean; logo?: React.ReactNode }) {
   const path = usePathname();
   return (
     <header className="border-b border-pine-950 bg-pine-900 text-white print:hidden">
       <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-6 gap-y-1 px-4">
-        <Link href={readOnly ? "/ctal/weeks" : "/ctal"} className="py-3 text-lg font-semibold tracking-tight">
-          CTAL
+        <Link href={readOnly ? "/ctal/weeks" : "/ctal"} className="my-2 shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctal-orange">
+          {logo ? (
+            <span className="block rounded-md border border-ctal-orange bg-white px-2 py-1">
+              {logo}
+            </span>
+          ) : (
+            <span className="block py-1 text-lg font-semibold tracking-tight text-ctal-orange">CTAL</span>
+          )}
         </Link>
-        <nav aria-label="CTAL sections" className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
+        <nav aria-label="CTAL sections" className={`order-last flex w-full gap-1 overflow-x-auto ${readOnly ? "sm:order-none sm:w-auto sm:flex-1" : "lg:order-none lg:w-auto lg:flex-1"}`}>
           {TABS.filter((t) => !readOnly || t.href === "/ctal/weeks").map((t) => {
             const on = t.exact ? path === t.href : path.startsWith(t.href);
             return (
@@ -29,7 +35,7 @@ export function CtalNav({ readOnly }: { readOnly: boolean }) {
                 href={t.href}
                 aria-current={on ? "page" : undefined}
                 className={`border-b-2 px-3 py-3 text-sm whitespace-nowrap outline-none focus-visible:bg-pine-700 ${
-                  on ? "border-white font-medium text-white" : "border-transparent text-pine-200 hover:text-white"
+                  on ? "border-ctal-orange font-medium text-white" : "border-transparent text-pine-200 hover:text-white"
                 }`}
               >
                 {t.label}

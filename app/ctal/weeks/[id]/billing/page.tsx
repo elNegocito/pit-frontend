@@ -9,7 +9,7 @@ import { LoadsTable, TotalsBox } from "@/components/ctal/LoadsTable";
 import { WeekHeader } from "@/components/ctal/WeekHeader";
 
 export default async function BillingPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireCtalReader();
+  const { role } = await requireCtalReader();
   const { id } = await params;
   const { week, loads } = await loadWeek(await createClient(), id);
   const sheets = BILL_TO.map((key) => {
@@ -19,7 +19,7 @@ export default async function BillingPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <WeekHeader week={week} active="billing">
+      <WeekHeader week={week} active="billing" readOnly={role === "ctal_viewer"}>
         <BillingsExport week={week} rows={loads} />
       </WeekHeader>
       <p className="mb-4 max-w-3xl text-sm text-zinc-600">

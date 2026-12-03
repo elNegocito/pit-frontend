@@ -7,6 +7,7 @@ import { toLoad, WEEK_SELECT, type Load, type Week } from "@/lib/ctal/types";
 import { card, td, th } from "@/lib/ctal/ui";
 import { NewWeekForm } from "@/components/ctal/NewWeekForm";
 import { GlobalSearch } from "@/components/ctal/GlobalSearch";
+import { CtalLogo } from "@/components/ctal/CtalLogo";
 
 const SUMMARY = "week_id, carrier_id, carrier_name, bill_to, quantity, carrier_amount, broker_amount, broker_fee, quick_pay_fee, fsc_amount";
 
@@ -30,14 +31,14 @@ export default async function WeeksPage() {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-60">
           <h1 className="text-2xl font-semibold tracking-tight">Weeks</h1>
           <p className="max-w-2xl text-sm text-zinc-600">One log per week, Sunday to Saturday. Every week stays here, so an old statement can be opened and printed again.</p>
+          {readOnly && <div className="mt-3 max-w-lg"><GlobalSearch weeks={weeks} /></div>}
         </div>
-        {!readOnly && <NewWeekForm suggested={suggested} />}
+        {readOnly ? <CtalLogo /> : <NewWeekForm suggested={suggested} />}
       </div>
-      {readOnly && <div className="mb-5"><GlobalSearch weeks={weeks} /></div>}
       {weeks.length === 0 ? (
         <p className={`${card} px-4 py-10 text-center text-sm text-zinc-600`}>
           {readOnly ? "No weeks yet." : "No weeks yet. Pick a day above and start the first one."}

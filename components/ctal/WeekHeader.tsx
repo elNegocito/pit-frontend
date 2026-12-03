@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatTicketDate } from "@/lib/timezone";
 import { weekLabel } from "@/lib/ctal/compute";
 import type { Week } from "@/lib/ctal/types";
+import { CtalLogo } from "./CtalLogo";
 
 const TABS = [
   { key: "log", label: "Log", path: "" },
@@ -10,18 +11,21 @@ const TABS = [
   { key: "profit", label: "Broker profit", path: "/profit" },
 ] as const;
 
-export function WeekHeader({ week, active, children }: { week: Week; active: (typeof TABS)[number]["key"]; children?: React.ReactNode }) {
+export function WeekHeader({ week, active, readOnly, children }: { week: Week; active: (typeof TABS)[number]["key"]; readOnly?: boolean; children?: React.ReactNode }) {
   return (
     <div className="mb-4 print:hidden">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Link href="/ctal/weeks" className="text-sm text-pine-700 hover:underline">
-            All weeks
-          </Link>
-          <h1 className="text-2xl font-semibold tracking-tight tabular-nums">Week {weekLabel(week.week_start)}</h1>
-          <p className="text-sm text-zinc-600">Sunday to Saturday. Paid on Friday {formatTicketDate(week.pay_date)}.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 basis-60 flex-wrap items-end justify-between gap-3">
+          <div>
+            <Link href="/ctal/weeks" className="text-sm text-pine-700 hover:underline">
+              All weeks
+            </Link>
+            <h1 className="text-2xl font-semibold tracking-tight tabular-nums">Week {weekLabel(week.week_start)}</h1>
+            <p className="text-sm text-zinc-600">Sunday to Saturday. Paid on Friday {formatTicketDate(week.pay_date)}.</p>
+          </div>
+          {children}
         </div>
-        {children}
+        {readOnly && <CtalLogo />}
       </div>
       <nav aria-label="Week sections" className="mt-4 flex gap-1 overflow-x-auto border-b border-rule">
         {TABS.map((t) => (
@@ -30,7 +34,7 @@ export function WeekHeader({ week, active, children }: { week: Week; active: (ty
             href={`/ctal/weeks/${week.id}${t.path}`}
             aria-current={t.key === active ? "page" : undefined}
             className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${
-              t.key === active ? "border-pine-900 font-semibold text-pine-900" : "border-transparent text-zinc-600 hover:text-zinc-900"
+              t.key === active ? "border-pine-500 font-semibold text-pine-700" : "border-transparent text-zinc-600 hover:text-zinc-900"
             }`}
           >
             {t.label}

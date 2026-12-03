@@ -18,7 +18,7 @@ export default async function StatementsPage({ params, searchParams }: { params:
   ]);
   return (
     <>
-      <WeekHeader week={week} active="statements" />
+      <WeekHeader week={week} active="statements" readOnly={role === "ctal_viewer"} />
       <StatementsBoard canEdit={canEdit} week={week} loads={loads} carriers={carriers} meta={(meta ?? []) as StatementMeta[]} initial={carrier} />
     </>
   );

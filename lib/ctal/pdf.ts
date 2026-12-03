@@ -1,39 +1,55 @@
 import { jsPDF } from "jspdf";
 import autoTable, { type RowInput } from "jspdf-autotable";
 import { formatTicketDate } from "@/lib/timezone";
+import { CTAL_LOGO } from "./brand";
 import { billingTotal, money, pct, qty, rate, statementTotal, sumLoads, sumProfit, weekLabel, type ProfitRow } from "./compute";
 import { CTAL } from "./config";
 import { LOG_COLUMNS } from "./log";
 import { BILL_TO_LABEL, type BillTo, type Load, type Week } from "./types";
 
 const M = 36;
-const DARK: [number, number, number] = [20, 61, 50];
-const SOFT: [number, number, number] = [238, 243, 240];
+const DARK: [number, number, number] = [24, 20, 17];
+const ORANGE: [number, number, number] = [255, 138, 52];
+const SOFT: [number, number, number] = [255, 237, 222];
 const lastY = (doc: jsPDF) => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 const slug = (s: string) => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
 const right = (content: string) => ({ content, styles: { halign: "right" as const } });
 
-function header(doc: jsPDF, title: string, lines: string[]) {
+function reportHeader(doc: jsPDF, title: string, lines: string[]) {
   const W = doc.internal.pageSize.getWidth();
-  doc.setFont("helvetica", "bold").setFontSize(20).setTextColor(...DARK);
-  doc.text(CTAL.name, M, 44);
-  doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(90, 90, 90);
-  if (CTAL.contact) doc.text(CTAL.contact, M, 58);
-  doc.setFont("helvetica", "bold").setFontSize(13).setTextColor(0, 0, 0);
-  doc.text(title, W - M, 40, { align: "right" });
+  const logoWidth = 112;
+  const logoHeight = logoWidth * CTAL_LOGO.height / CTAL_LOGO.width;
+  const logoBottom = 18 + logoHeight;
   doc.setFont("helvetica", "normal").setFontSize(9.5);
-  doc.text(lines, W - M, 54, { align: "right" });
-  return 54 + lines.length * 12 + 6;
+  const details = lines.flatMap((line) => doc.splitTextToSize(line, W - 2 * M - logoWidth - 24) as string[]);
+  const top = Math.max(logoBottom + (CTAL.contact ? 25 : 14), 52 + details.length * 12);
+  return {
+    margin: { top, left: M, right: M, bottom: M },
+    willDrawPage: () => {
+      doc.addImage(CTAL_LOGO.src, "PNG", M, 18, logoWidth, logoHeight, "ctal-logo", "FAST");
+      if (CTAL.contact) {
+        doc.setFont("helvetica", "normal").setFontSize(8).setTextColor(90);
+        doc.text(CTAL.contact, M, logoBottom + 10);
+      }
+      doc.setFont("helvetica", "bold").setFontSize(15).setTextColor(...DARK);
+      doc.text(title, W - M, 37, { align: "right" });
+      doc.setFont("helvetica", "normal").setFontSize(9.5);
+      doc.text(details, W - M, 53, { align: "right" });
+      doc.setFillColor(...ORANGE);
+      doc.rect(M, top - 6, W - 2 * M, 2, "F");
+    },
+  };
 }
 
 /** Totals box at the bottom right, like the Excel (SUBTOTAL / fees / TOTAL). */
-function totalsBox(doc: jsPDF, lines: [string, string][], total: [string, string]) {
+function totalsBox(doc: jsPDF, header: ReturnType<typeof reportHeader>, lines: [string, string][], total: [string, string]) {
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
   let y = lastY(doc) + 14;
   if (y + (lines.length + 1) * 18 > H - M) {
     doc.addPage();
-    y = M;
+    header.willDrawPage();
+    y = header.margin.top;
   }
   autoTable(doc, {
     startY: y,
@@ -41,7 +57,7 @@ function totalsBox(doc: jsPDF, lines: [string, string][], total: [string, string
     body: lines.map(([l, v]) => [l, right(v)]),
     foot: [[total[0], right(total[1])]],
     styles: { fontSize: 10, cellPadding: 3 },
-    footStyles: { fillColor: DARK, textColor: 255, fontSize: 11 },
+    footStyles: { fillColor: ORANGE, textColor: DARK, fontSize: 11 },
     margin: { left: W - M - 230, right: M },
   });
 }
@@ -57,6 +73,7 @@ export function buildLogPdf(week: Week, rows: Load[]): jsPDF {
   const width = doc.internal.pageSize.getWidth() - 2 * M;
   const totalWidth = LOG_COLUMNS.reduce((sum, col) => sum + col.width, 0);
   autoTable(doc, {
+    ...reportHeader(doc, "Weekly load log", [...weekLines(week), `${rows.length} saved loads`]),
     body: rows.length
       ? rows.map((r, i) => LOG_COLUMNS.map((col) => col.value(r, i)))
       : [[{ content: "No loads logged for this week.", colSpan: LOG_COLUMNS.length }]],
@@ -66,12 +83,8 @@ export function buildLogPdf(week: Week, rows: Load[]): jsPDF {
     columnStyles: Object.fromEntries(LOG_COLUMNS.map((col, i) => [
       i, { cellWidth: width * col.width / totalWidth, halign: col.numeric ? "right" : "left" },
     ])),
-    margin: { top: 92, left: M, right: M, bottom: 36 },
     showHead: "everyPage",
     rowPageBreak: "avoid",
-    willDrawPage: () => {
-      header(doc, "Weekly load log", [...weekLines(week), `${rows.length} saved loads`]);
-    },
     didDrawPage: ({ pageNumber }) => {
       doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(90);
       doc.text(`Page ${pageNumber}`, doc.internal.pageSize.getWidth() - M, doc.internal.pageSize.getHeight() - 18, { align: "right" });
@@ -86,9 +99,9 @@ export const statementFileName = (week: Week, carrier: string) => `CTAL_Statemen
 export function buildStatementPdf(week: Week, carrier: string, rows: Load[]): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "letter", orientation: "landscape" });
   const t = sumLoads(rows);
-  const startY = header(doc, "Carrier statement", [carrier, ...weekLines(week)]);
+  const header = reportHeader(doc, "Carrier statement", [carrier, ...weekLines(week)]);
   autoTable(doc, {
-    startY,
+    ...header,
     head: [["Date", "Truck #", "Driver", "Customer", "Ticket", "Qty", "Unit", "Rate", "Amount", "Broker fee", "Quick pay", "FSC $", "FSC %"]],
     body: rows.map((r) => [
       d(r.load_date), r.truck, r.driver, r.customer_name, r.ticket, qty(r.quantity), r.unit, rate(r.carrier_rate), money(r.carrier_amount),
@@ -99,10 +112,10 @@ export function buildStatementPdf(week: Week, carrier: string, rows: Load[]): js
     headStyles: { fillColor: DARK },
     footStyles: { fillColor: SOFT, textColor: 20 },
     columnStyles: Object.fromEntries([5, 7, 8, 9, 10, 11, 12].map((i) => [i, { halign: "right" as const }])),
-    margin: { left: M, right: M },
   });
   totalsBox(
     doc,
+    header,
     [
       ["Subtotal", money(t.carrier_amount)],
       ["Broker fee", money(t.broker_fee)],
@@ -120,9 +133,9 @@ export const billingFileName = (week: Week, billTo: BillTo) => `CTAL_Billing_${s
 export function buildBillingPdf(week: Week, billTo: BillTo, rows: Load[]): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "letter", orientation: "landscape" });
   const t = sumLoads(rows);
-  const startY = header(doc, `Billing: ${BILL_TO_LABEL[billTo]}`, weekLines(week, false));
+  const header = reportHeader(doc, `Billing: ${BILL_TO_LABEL[billTo]}`, weekLines(week, false));
   autoTable(doc, {
-    startY,
+    ...header,
     head: [["Date", "Company", "Truck #", "Driver", "Customer", "Ticket", "Qty", "Unit", "Broker rate", "Broker amount", "FSC $", "FSC %"]],
     body: rows.map((r) => [
       d(r.load_date), r.carrier_name, r.truck, r.driver, r.customer_name, r.ticket, qty(r.quantity), r.unit, rate(r.broker_rate),
@@ -133,9 +146,8 @@ export function buildBillingPdf(week: Week, billTo: BillTo, rows: Load[]): jsPDF
     headStyles: { fillColor: DARK },
     footStyles: { fillColor: SOFT, textColor: 20 },
     columnStyles: Object.fromEntries([6, 8, 9, 10, 11].map((i) => [i, { halign: "right" as const }])),
-    margin: { left: M, right: M },
   });
-  totalsBox(doc, [["Subtotal", money(t.broker_amount)], ["FSC", money(t.fsc_amount)]], ["TOTAL", money(billingTotal(t))]);
+  totalsBox(doc, header, [["Subtotal", money(t.broker_amount)], ["FSC", money(t.fsc_amount)]], ["TOTAL", money(billingTotal(t))]);
   return doc;
 }
 
@@ -144,13 +156,12 @@ export const profitFileName = (week: Week) => `CTAL_Broker_Profit_${week.week_st
 export function buildProfitPdf(week: Week, rows: ProfitRow[]): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "letter", orientation: "landscape" });
   const g = sumProfit(rows);
-  const startY = header(doc, "Broker profit", [...weekLines(week), `${g.loads} loads, ${rows.length} companies`]);
   const line = (r: ProfitRow) => [
     r.name, String(r.loads), money(r.carrier_amount), money(r.broker_amount), money(r.difference), money(r.broker_fee), money(r.quick_pay),
     money(r.fsc), money(r.total), money(r.total_with_fsc),
   ];
   autoTable(doc, {
-    startY,
+    ...reportHeader(doc, "Broker profit", [...weekLines(week), `${g.loads} loads, ${rows.length} companies`]),
     head: [["Company", "Loads", "Carrier amount", "Broker amount", "Difference", "Broker fee", "Quick pay", "FSC $", "Total without FSC", "Total with FSC"]],
     body: rows.map(line),
     foot: [line(g).map((c, i) => (i >= 1 ? right(c) : c)) as RowInput],
@@ -158,7 +169,6 @@ export function buildProfitPdf(week: Week, rows: ProfitRow[]): jsPDF {
     headStyles: { fillColor: DARK },
     footStyles: { fillColor: SOFT, textColor: 20 },
     columnStyles: Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [i, { halign: "right" as const }])),
-    margin: { left: M, right: M },
   });
   return doc;
 }
