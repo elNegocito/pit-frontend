@@ -71,7 +71,8 @@ Routes: `/ctal` (search + current week + insurance to follow up), `/ctal/carrier
 - Amounts are computed and frozen by the `compute_ctal_load` trigger; `lib/ctal/compute.ts` mirrors it for the live totals. The log saves by itself.
 - Carrier documents (insurance, contract, CDL… PDF or photos, 20 MB each) live in the private Storage bucket `ctal-docs`; they are opened through short-lived signed links. Tickets are **not** stored: only a link to the owner's own server (per carrier, and per statement).
 - Statements: print, PDF, or email through the `send-carrier-statement` Edge Function (same Gmail secrets as `send-pay-sheet`; without them the app downloads the PDF and opens the mail app). Deploy it with `supabase functions deploy send-carrier-statement`.
-- All CTAL tables and the bucket are admin-only by RLS; operator and payroll users are redirected to their own home.
+- Assign `profiles.role = 'ctal_viewer'` to the user's profile in Supabase to give them read-only access to weekly Log, Statements, Billing and Broker Profit. Reviewers land on Weeks after signing in. Statement email requires an admin account.
+- The Log's Customer filter updates the visible load count and tonnage. Tonnage sums only quantities recorded in TON.
 - The name printed on the PDFs is in `lib/ctal/config.ts`.
 - `/ctal/help` has the tutorial videos (one per part of CTAL, narrated in English, with captions). They are recorded on the real app by `scripts/ctal-tutorials` with made-up data; see its README to record them again after a screen changes.
 

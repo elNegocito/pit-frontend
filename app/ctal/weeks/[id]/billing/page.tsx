@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireCtalReader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { billingTotal, money, sumLoads } from "@/lib/ctal/compute";
 import { loadWeek } from "@/lib/ctal/queries";
@@ -9,7 +9,7 @@ import { LoadsTable, TotalsBox } from "@/components/ctal/LoadsTable";
 import { WeekHeader } from "@/components/ctal/WeekHeader";
 
 export default async function BillingPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
+  await requireCtalReader();
   const { id } = await params;
   const { week, loads } = await loadWeek(await createClient(), id);
   const sheets = BILL_TO.map((key) => {
