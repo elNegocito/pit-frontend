@@ -35,9 +35,7 @@ export default async function TruckingProductionPage({ searchParams }: PageProps
   const totals = days.reduce((acc, row) => ({
     gross: acc.gross + Number(row.gross), goal: acc.goal + (isSaturday(row.work_date) ? 0 : Number(row.revenue_goal)),
     loads: acc.loads + Number(row.loads),
-    targets: acc.targets + (isSaturday(row.work_date) ? 0 : Number(row.target_rows)), met: acc.met + (isSaturday(row.work_date) ? 0 : Number(row.met_rows)),
-    missing: acc.missing + (isSaturday(row.work_date) ? 0 : Number(row.missing_loads)),
-  }), { gross: 0, goal: 0, loads: 0, targets: 0, met: 0, missing: 0 });
+  }), { gross: 0, goal: 0, loads: 0 });
   let runningGross = 0;
   let runningGoal = 0;
   const revenue = [];
@@ -55,13 +53,16 @@ export default async function TruckingProductionPage({ searchParams }: PageProps
         <header>
           <Link href="/dashboard" className="text-sm text-blue-700">← Admin dashboard</Link>
           <h1 className="text-2xl font-semibold">Trucking production</h1>
-          <Link href="/trucking-production/customers" className="text-sm text-blue-700 underline">Manage customers and rates</Link>
+          <nav aria-label="Trucking reports" className="flex flex-wrap gap-4 text-sm text-blue-700 underline">
+            <Link href="/trucking-production/customers">Manage customers and rates</Link>
+            <Link href={`/trucking-production/productivity?${query}`}>Driver productivity</Link>
+          </nav>
         </header>
         {(summary.error || details.error || catalog.error) ? (
           <p role="alert" className="rounded-xl border border-red-300 bg-white p-4 text-red-700">Production could not be loaded. Verify that the database migration is applied and try again.</p>
         ) : <>
           <PeriodFilter path="/trucking-production" period={period} />
-          <section aria-label={weekly ? "Weekly summary" : "Monthly summary"} className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+          <section aria-label={weekly ? "Weekly summary" : "Monthly summary"} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             {[
               ["Actual gross", currency.format(totals.gross)],
               ["Revenue goal", currency.format(totals.goal)],
@@ -69,7 +70,6 @@ export default async function TruckingProductionPage({ searchParams }: PageProps
               ["Goal attainment", percent(totals.gross, totals.goal)],
               ["Worked days", days.length],
               ["Total loads", totals.loads],
-              ["Load targets met", `${totals.met}/${totals.targets} · ${totals.missing} loads short`],
             ].map(([label, value]) => <div key={label} className="rounded-xl border bg-white p-3"><p className="text-sm text-zinc-600">{label}</p><strong>{value}</strong></div>)}
           </section>
           <div className="overflow-x-auto rounded-xl border bg-white">
@@ -90,7 +90,7 @@ export default async function TruckingProductionPage({ searchParams }: PageProps
           <section id="workday" className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div><h2 className="text-lg font-semibold">Workday · {date}</h2>
-                {day && <p className="text-sm text-zinc-600">{day.loads} loads{!isSaturday(date) && ` · ${day.met_rows}/${day.target_rows} load targets met · ${day.missing_loads} loads short`}</p>}
+                {day && <p className="text-sm text-zinc-600">{day.loads} loads</p>}
               </div>
               <form action="/trucking-production#workday" className="flex items-end gap-2 text-sm">
                 <input type="hidden" name={weekly ? "week" : "month"} value={weekly ? start : start.slice(0, 7)} />
@@ -104,13 +104,11 @@ export default async function TruckingProductionPage({ searchParams }: PageProps
                 <summary className="cursor-pointer font-semibold">Add truck entry</summary>
                 <EntryForm date={date} weekly={weekly} customers={customers} />
               </details>
-              <p className="text-sm text-zinc-600">Load targets: 8 for Alumina or Silica; otherwise 5 for Ashgrove or GP. Entries without a driver or these materials have no target.</p>
               {!entries.length && <p className="rounded-xl border bg-white p-4 text-sm">No truck entries on this page.</p>}
               {entries.map((entry) => (
                 <details key={entry.id} className="rounded-xl border bg-white p-4">
                   <summary className="cursor-pointer">
                     <strong>{entry.truck}</strong> · {entry.driver || "No driver"} · {entry.loads} loads · {currency.format(entry.gross)}
-                    {" · "}{isSaturday(date) || !entry.load_goal ? "No load target" : entry.loads >= entry.load_goal ? `Met (${entry.load_goal})` : `Missed (${entry.load_goal - entry.loads} short)`}
                   </summary>
                   <EntryForm key={JSON.stringify(entry)} date={date} entry={entry} weekly={weekly} customers={customers} />
                 </details>
