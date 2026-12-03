@@ -18,9 +18,13 @@ export const descriptions = [
   ["excavation", "Excavation", 120],
 ] as const;
 
+export type ProductionCustomer = { id: string; name: string; rate_per_ton: number };
+
 export type ProductionEntry = Record<(typeof descriptions)[number][0], string> &
   Record<(typeof quantities)[number][0], number> & {
     id: string;
+    production_customer_id: string | null;
+    customer_rate_per_ton: number | null;
     adjustment: number;
     gross_override: number | null;
     driver_pay: number | null;
