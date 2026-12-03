@@ -34,3 +34,13 @@ Run the calculation and permission checks against a local migrated database:
 psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/trucking_production.sql
 psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/trucking_driver_productivity.sql
 ```
+
+## Local demo data
+
+After applying the migrations to **local Supabase**, load the fictional entries:
+
+```sh
+docker exec -i supabase_db_pit-frontend psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/dev/trucking-production-demo.sql
+```
+
+Open **Trucking production** as admin and select the week containing December 1, 2026, or compare November and December. The demo includes customer pricing, a driver with multiple dispatch routes in one day, a zero-load dispatch, a historical row needing review, and a Saturday with revenue but no productivity score. The script skips any dates already recorded.
