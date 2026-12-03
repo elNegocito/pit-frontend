@@ -2,8 +2,9 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { quickCreateCustomer, saveLoads } from "@/lib/ctal/actions";
-import { billingTotal, byCarrier, computeLoad, defaultRules, money, qty, statementTotal, sumLoads } from "@/lib/ctal/compute";
+import { billingTotal, byCarrier, computeLoad, defaultRules, money, pct, qty, rate, statementTotal, sumLoads } from "@/lib/ctal/compute";
 import { UNITS, type Carrier, type CtalCustomer, type FscMode, type Load, type LoadFields, type Unit, type Week } from "@/lib/ctal/types";
+import { formatTicketDate } from "@/lib/timezone";
 import { btn, btnPrimary } from "@/lib/ctal/ui";
 import { Combobox, fold, type ComboOption } from "./Combobox";
 
@@ -231,6 +232,28 @@ const GridRow = memo(function GridRow({ row, index, carrierOptions, customerOpti
 
 type Status = "saved" | "pending" | "saving" | "waiting" | "error";
 
+function ReviewRow({ row, index }: { row: LoadFields; index: number }) {
+  const amounts = computeLoad(row);
+  const cells = [
+    index + 1, formatTicketDate(row.load_date), row.carrier_name, row.truck,
+    row.driver, row.customer_name, row.ticket, qty(row.quantity), row.unit,
+    rate(row.broker_rate), rate(row.carrier_rate), money(amounts.carrier_amount),
+    money(amounts.broker_amount), `${row.fee_kind === "broker_fee" ? "BF" : "QP"} ${pct(row.fee_pct)}`,
+    money(amounts.broker_fee + amounts.quick_pay_fee),
+    row.fsc_mode === "percent" ? pct(row.fsc_value) : row.fsc_mode === "fixed" ? money(row.fsc_value) : "N/A",
+    money(amounts.fsc_amount),
+  ];
+  return (
+    <tr>
+      {cells.map((value, col) => (
+        <td key={col} className={`${tdc} px-1.5 py-1.5 text-[13px] tabular-nums ${col >= 7 && col !== 8 ? "text-right" : ""}`}>
+          {value}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
 export function LogGrid({
   week,
   initialLoads,
@@ -239,6 +262,7 @@ export function LogGrid({
   history,
   expired,
   focusTicket,
+  canEdit,
 }: {
   week: Week;
   initialLoads: Load[];
@@ -250,12 +274,14 @@ export function LogGrid({
   expired: string[];
   /** Ticket to scroll to (from the search). */
   focusTicket?: string;
+  canEdit: boolean;
 }) {
-  const [rows, setRows] = useState<LoadFields[]>(() => (initialLoads.length > 0 ? initialLoads : [newRow(0, undefined, week.week_start)]));
+  const [rows, setRows] = useState<LoadFields[]>(() => (initialLoads.length > 0 || !canEdit ? initialLoads : [newRow(0, undefined, week.week_start)]));
   const [customers, setCustomers] = useState(initialCustomers);
   const [status, setStatus] = useState<Status>("saved");
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
+  const [customerFilter, setCustomerFilter] = useState("");
   const [find, setFind] = useState("");
   const [undo, setUndo] = useState<{ row: LoadFields; at: number } | null>(null);
 
@@ -338,6 +364,7 @@ export function LogGrid({
   );
 
   useEffect(() => {
+    if (!canEdit) return;
     const warn = (e: BeforeUnloadEvent) => {
       if (versions.current.size > 0 || deleted.current.size > 0) e.preventDefault();
     };
@@ -348,7 +375,7 @@ export function LogGrid({
       if (timer.current) clearTimeout(timer.current);
       void flush();
     };
-  }, [flush]);
+  }, [canEdit, flush]);
 
   // ------------------------------------------------------------ editing
   const onPatch = useCallback(
@@ -483,18 +510,31 @@ export function LogGrid({
 
   // ------------------------------------------------------------ view
   const needle = fold(find.trim());
+  const logCustomers = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const row of rows) {
+      if (row.customer_id) names.set(row.customer_id, customerById.get(row.customer_id)?.name ?? row.customer_name);
+    }
+    return [...names].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [rows, customerById]);
   const visible = useMemo(
     () =>
       rows.filter(
         (r) =>
+          (!customerFilter || r.customer_id === customerFilter) &&
           (!filter || r.carrier_id === filter) &&
           (!needle || fold(`${r.ticket} ${r.truck} ${r.driver} ${r.customer_name} ${r.carrier_name}`).includes(needle)),
       ),
-    [rows, filter, needle],
+    [rows, filter, customerFilter, needle],
   );
   const computed = useMemo(() => rows.filter(complete).map((r) => ({ ...r, ...computeLoad(r) })), [rows]);
   const groups = useMemo(() => byCarrier(computed), [computed]);
-  const totals = useMemo(() => sumLoads(filter || needle ? visible.filter(complete).map((r) => ({ ...r, ...computeLoad(r) })) : computed), [computed, visible, filter, needle]);
+  const visibleLoads = useMemo(
+    () => visible.filter(complete).map((row) => ({ ...row, ...computeLoad(row) })),
+    [visible],
+  );
+  const totals = sumLoads(visibleLoads);
+  const tons = visibleLoads.reduce((sum, row) => sum + (row.unit === "TON" ? row.quantity : 0), 0);
   const duplicates = useMemo(() => {
     const seen = new Map<string, number>();
     for (const r of rows) if (r.ticket.trim()) seen.set(`${r.customer_id}|${r.ticket.trim()}`, (seen.get(`${r.customer_id}|${r.ticket.trim()}`) ?? 0) + 1);
@@ -515,10 +555,10 @@ export function LogGrid({
   });
 
   useEffect(() => {
-    if (!focusTicket) return;
+    if (!focusTicket || !canEdit) return;
     const at = rowsRef.current.findIndex((r) => r.ticket === focusTicket);
     if (at >= 0) focusCell(at, TICKET_COL);
-  }, [focusTicket]);
+  }, [focusTicket, canEdit]);
 
   function addRow() {
     const last = visible.at(-1);
@@ -546,7 +586,7 @@ export function LogGrid({
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-64">
           <Combobox
-            value={filter ? (carrierById.get(filter)?.name ?? "") : find}
+            value={filter ? (groups.find((group) => group.carrierId === filter)?.name ?? "") : find}
             options={groups.map((g) => ({ value: g.carrierId, label: g.name, hint: `${g.totals.loads} loads` }))}
             onChange={(text, o) => {
               setFilter(o?.value ?? null);
@@ -558,23 +598,34 @@ export function LogGrid({
             className="w-full rounded-md border border-rule bg-white px-3 py-1.5 text-sm outline-none focus:border-pine-500 focus:ring-2 focus:ring-pine-200"
           />
         </div>
-        {(filter || find) && (
-          <button type="button" onClick={() => { setFilter(null); setFind(""); }} className={btn}>
+        <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+          Customer
+          <select value={customerFilter} onChange={(e) => setCustomerFilter(e.target.value)} className="max-w-64 rounded-md border border-rule bg-white px-3 py-1.5">
+            <option value="">All customers</option>
+            {logCustomers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        {(filter || find || customerFilter) && (
+          <button type="button" onClick={() => { setFilter(null); setFind(""); setCustomerFilter(""); }} className={btn}>
             Show all rows
           </button>
         )}
-        <p role="status" aria-live="polite" className={`ml-auto flex items-center gap-2 text-sm ${status === "error" ? "font-medium text-red-700" : "text-zinc-600"}`}>
-          <span aria-hidden className={`h-2 w-2 rounded-full ${status === "saved" ? "bg-pine-500" : status === "error" ? "bg-red-600" : "bg-amber-500"}`} />
-          {statusText}
-          {status === "error" && (
-            <button type="button" onClick={() => void flush()} className="underline">
-              Try again
+        {canEdit && (
+          <>
+            <p role="status" aria-live="polite" className={`ml-auto flex items-center gap-2 text-sm ${status === "error" ? "font-medium text-red-700" : "text-zinc-600"}`}>
+              <span aria-hidden className={`h-2 w-2 rounded-full ${status === "saved" ? "bg-pine-500" : status === "error" ? "bg-red-600" : "bg-amber-500"}`} />
+              {statusText}
+              {status === "error" && (
+                <button type="button" onClick={() => void flush()} className="underline">
+                  Try again
+                </button>
+              )}
+            </p>
+            <button type="button" onClick={addRow} className={btnPrimary}>
+              Add row
             </button>
-          )}
-        </p>
-        <button type="button" onClick={addRow} className={btnPrimary}>
-          Add row
-        </button>
+          </>
+        )}
       </div>
 
       {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
@@ -606,21 +657,21 @@ export function LogGrid({
       <div className="overflow-x-auto rounded-lg border border-rule bg-white">
         <table ref={table} className="w-full min-w-[1570px] table-fixed border-collapse">
           <colgroup>
-            {[32, 116, 196, 64, 108, 176, 94, 58, 72, 66, 66, 88, 88, 76, 76, 98, 74, 56].map((w, i) => (
+            {[32, 116, 196, 64, 108, 176, 94, 58, 72, 66, 66, 88, 88, 76, 76, 98, 74, 56].slice(0, canEdit ? 18 : 17).map((w, i) => (
               <col key={i} style={{ width: w }} />
             ))}
           </colgroup>
           <thead>
             <tr>
-              {["", "Date", "Company", "Truck #", "Driver", "Customer", "Ticket", "Qty", "Unit", "Broker rate", "Carrier rate", "Carrier amt", "Broker amt", "Fee %", "Fee $", "FSC", "FSC $", ""].map((h, i) => (
+              {["", "Date", "Company", "Truck #", "Driver", "Customer", "Ticket", "Qty", "Unit", "Broker rate", "Carrier rate", "Carrier amt", "Broker amt", "Fee %", "Fee $", "FSC", "FSC $", ""].slice(0, canEdit ? 18 : 17).map((h, i) => (
                 <th key={i} scope="col" className={`${head} ${i >= 7 && i !== 8 && i !== 15 ? "text-right" : ""}`}>
                   {h}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody onKeyDown={onKeyDown}>
-            {visible.map((r, i) => (
+          <tbody onKeyDown={canEdit ? onKeyDown : undefined}>
+            {visible.map((r, i) => canEdit ? (
               <GridRow
                 key={r.id}
                 row={r}
@@ -636,31 +687,31 @@ export function LogGrid({
                 onDuplicate={onDuplicate}
                 onDelete={onDelete}
               />
-            ))}
+            ) : <ReviewRow key={r.id} row={r} index={i} />)}
             {visible.length === 0 && (
               <tr>
-                <td colSpan={18} className="px-4 py-10 text-center text-sm text-zinc-500">
-                  {rows.length === 0 ? "This week has no loads yet. Add the first row to start." : "No rows match. Clear the search to see the whole week."}
+                <td colSpan={canEdit ? 18 : 17} className="px-4 py-10 text-center text-sm text-zinc-500">
+                  {rows.length === 0 ? "This week has no loads yet." : "No rows match. Clear the search to see the whole week."}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-zinc-500">
+      {canEdit && <p className="text-xs text-zinc-500">
         Enter moves down the column and starts the next load on the last row (same date, carrier, truck, driver and customer). Tab accepts a suggestion.
-      </p>
+      </p>}
 
       <div className="sticky bottom-0 z-20 -mx-4 border-t border-pine-950 bg-pine-900 px-4 py-2.5 text-white print:hidden">
         <dl className="mx-auto flex max-w-[1760px] flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
           <div className="mr-auto">
             <dt className="sr-only">Showing</dt>
-            <dd className="font-medium">{filter ? carrierById.get(filter)?.name : needle ? "Matching rows" : "Whole week"}</dd>
+            <dd className="font-medium">{filter || needle || customerFilter ? "Matching rows" : "Whole week"}</dd>
           </div>
           {(
             [
               ["Loads", String(totals.loads)],
-              ["Qty", qty(totals.quantity)],
+              ["Tons", qty(tons)],
               ["Carrier amount", money(totals.carrier_amount)],
               ["Fees", money(totals.broker_fee + totals.quick_pay_fee)],
               ["FSC", money(totals.fsc_amount)],
@@ -668,7 +719,7 @@ export function LogGrid({
               ["Billing", money(billingTotal(totals))],
             ] as const
           ).map(([k, v], i) => (
-            <div key={k} className={`items-baseline gap-1.5 ${i >= 5 ? "flex" : "hidden md:flex"}`}>
+            <div key={k} className={`items-baseline gap-1.5 ${i < 2 || i >= 5 ? "flex" : "hidden md:flex"}`}>
               <dt className="text-xs text-pine-200">{k}</dt>
               <dd className={`tabular-nums ${i >= 5 ? "text-base font-semibold" : ""}`}>{v}</dd>
             </div>

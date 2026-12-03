@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { requireCtalAccess } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatTicketDate, todayInPit } from "@/lib/timezone";
 import { billingTotal, money, statementTotal, sumLoads, weekLabel, weekStartOf } from "@/lib/ctal/compute";
@@ -10,7 +10,7 @@ import { NewWeekForm } from "@/components/ctal/NewWeekForm";
 const SUMMARY = "week_id, carrier_id, carrier_name, bill_to, quantity, carrier_amount, broker_amount, broker_fee, quick_pay_fee, fsc_amount";
 
 export default async function WeeksPage() {
-  await requireAdmin();
+  const { canEdit } = await requireCtalAccess();
   const supabase = await createClient();
   const { data } = await supabase.from("ctal_weeks").select(WEEK_SELECT).order("week_start", { ascending: false }).limit(60);
   const weeks = (data ?? []) as Week[];
@@ -33,10 +33,10 @@ export default async function WeeksPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Weeks</h1>
           <p className="max-w-2xl text-sm text-zinc-600">One log per week, Sunday to Saturday. Every week stays here, so an old statement can be opened and printed again.</p>
         </div>
-        <NewWeekForm suggested={suggested} />
+        {canEdit && <NewWeekForm suggested={suggested} />}
       </div>
       {weeks.length === 0 ? (
-        <p className={`${card} px-4 py-10 text-center text-sm text-zinc-600`}>No weeks yet. Pick a day above and start the first one.</p>
+        <p className={`${card} px-4 py-10 text-center text-sm text-zinc-600`}>No weeks yet.{canEdit && " Pick a day above and start the first one."}</p>
       ) : (
         <div className={`${card} overflow-x-auto`}>
           <table className="w-full border-collapse">

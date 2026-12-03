@@ -21,7 +21,7 @@ const WHY: Record<string, string> = {
 
 const when = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
-export function StatementsBoard({ week, loads, carriers, meta, initial }: { week: Week; loads: Load[]; carriers: Carrier[]; meta: StatementMeta[]; initial?: string }) {
+export function StatementsBoard({ week, loads, carriers, meta, initial, canEdit }: { week: Week; loads: Load[]; carriers: Carrier[]; meta: StatementMeta[]; initial?: string; canEdit: boolean }) {
   const router = useRouter();
   const groups = useMemo(() => byCarrier(loads), [loads]);
   const carrierById = useMemo(() => new Map(carriers.map((c) => [c.id, c])), [carriers]);
@@ -133,11 +133,11 @@ export function StatementsBoard({ week, loads, carriers, meta, initial }: { week
           ))}
           {shown.length === 0 && <li className="px-3 py-4 text-sm text-zinc-500">No carrier with that name in this week.</li>}
         </ul>
-        <div className="p-2">
+        {canEdit && <div className="p-2">
           <button type="button" onClick={emailAll} disabled={pending} className={`${btn} w-full`}>
             Email all statements
           </button>
-        </div>
+        </div>}
       </aside>
 
       {group && (
@@ -150,13 +150,13 @@ export function StatementsBoard({ week, loads, carriers, meta, initial }: { week
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btn} onClick={() => printPdf(pdf(group))}>Print</button>
               <button type="button" className={btn} onClick={() => downloadPdf(pdf(group), statementFileName(week, group.name))}>Download PDF</button>
-              <button type="button" className={btnPrimary} disabled={pending} onClick={email}>Email statement</button>
+              {canEdit && <button type="button" className={btnPrimary} disabled={pending} onClick={email}>Email statement</button>}
             </div>
           </div>
           {(progress || message) && <p role="status" className="mb-3 rounded-md bg-pine-50 px-3 py-2 text-sm text-pine-950">{progress ?? message}</p>}
           <LoadsTable rows={group.rows} side="carrier" />
           <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
-            <form action={saveLink} key={selected} className="flex min-w-64 flex-1 flex-wrap items-end gap-2">
+            {canEdit ? <form action={saveLink} key={selected} className="flex min-w-64 flex-1 flex-wrap items-end gap-2">
               <label className="min-w-0 flex-1 text-sm font-medium text-zinc-700">
                 Tickets link
                 <input name="url" type="url" defaultValue={ticketsUrl} placeholder="https://your-server/tickets/…" className={`${input} mt-1`} />
@@ -166,7 +166,9 @@ export function StatementsBoard({ week, loads, carriers, meta, initial }: { week
                 <a href={ticketsUrl} target="_blank" rel="noopener noreferrer" className={btn}>Open tickets</a>
               )}
               <p className="w-full text-xs text-zinc-500">The tickets stay on your own server; only the link is kept here.</p>
-            </form>
+            </form> : ticketsUrl && (
+              <a href={ticketsUrl} target="_blank" rel="noopener noreferrer" className={btn}>Open tickets</a>
+            )}
             <TotalsBox
               lines={[["Subtotal", group.totals.carrier_amount], ["Broker fee", group.totals.broker_fee], ["Quick pay fee", group.totals.quick_pay_fee], ["FSC", group.totals.fsc_amount]]}
               total={statementTotal(group.totals)}

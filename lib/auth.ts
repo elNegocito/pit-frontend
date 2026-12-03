@@ -27,10 +27,16 @@ export async function requireAdmin(): Promise<{ id: string }> {
   return u;
 }
 
+export async function requireCtalAccess() {
+  const u = await requireUser();
+  if (u.role !== "admin" && u.role !== "ctal_reviewer") redirect(homeFor(u.role));
+  return { canEdit: u.role === "admin" };
+}
+
 /** Ticket screens (operator + admin). Payroll users never see tickets. */
 export async function requireTicketUser(): Promise<{ id: string; role: Role }> {
   const u = await requireUser();
-  if (u.role === "payroll") redirect(homeFor(u.role));
+  if (u.role !== "operator" && u.role !== "admin") redirect(homeFor(u.role));
   return u;
 }
 

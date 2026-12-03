@@ -12,16 +12,17 @@ const TABS = [
   { href: "/ctal/help", label: "Tutorials" },
 ];
 
-export function CtalNav() {
+export function CtalNav({ canEdit }: { canEdit: boolean }) {
   const path = usePathname();
+  const tabs = canEdit ? TABS : TABS.filter((tab) => tab.href === "/ctal/weeks");
   return (
     <header className="border-b border-pine-950 bg-pine-900 text-white print:hidden">
       <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-6 gap-y-1 px-4">
-        <Link href="/ctal" className="py-3 text-lg font-semibold tracking-tight">
+        <Link href={canEdit ? "/ctal" : "/ctal/weeks"} className="py-3 text-lg font-semibold tracking-tight">
           CTAL
         </Link>
         <nav aria-label="CTAL sections" className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-1">
-          {TABS.map((t) => {
+          {tabs.map((t) => {
             const on = t.exact ? path === t.href : path.startsWith(t.href);
             return (
               <Link
@@ -38,9 +39,9 @@ export function CtalNav() {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2 py-2">
-          <Link href="/dashboard" className="rounded-md px-2.5 py-1.5 text-sm text-pine-200 hover:bg-pine-700 hover:text-white">
+          {canEdit && <Link href="/dashboard" className="rounded-md px-2.5 py-1.5 text-sm text-pine-200 hover:bg-pine-700 hover:text-white">
             PIT #2 dashboard
-          </Link>
+          </Link>}
           <SignOutButton className="rounded-md border border-pine-700 px-2.5 py-1.5 text-sm text-pine-200 hover:bg-pine-700 hover:text-white" />
         </div>
       </div>

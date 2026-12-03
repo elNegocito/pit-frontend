@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { requireCtalAccess } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { todayInPit } from "@/lib/timezone";
 import { insuranceState } from "@/lib/ctal/compute";
@@ -8,16 +8,16 @@ import { WeekHeader } from "@/components/ctal/WeekHeader";
 import { WeekSettings } from "@/components/ctal/WeekSettings";
 
 export default async function WeekLogPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ticket?: string }> }) {
-  await requireAdmin();
+  const { canEdit } = await requireCtalAccess();
   const { id } = await params;
   const { ticket } = await searchParams;
   const supabase = await createClient();
   const [{ week, loads }, carriers, customers, { data: recent }] = await Promise.all([
     loadWeek(supabase, id),
-    loadCarriers(supabase),
-    loadCustomers(supabase),
+    canEdit ? loadCarriers(supabase) : [],
+    canEdit ? loadCustomers(supabase) : [],
     // Trucks and drivers each carrier used lately, to suggest them while typing.
-    supabase.from("ctal_loads").select("carrier_id, truck, driver").order("created_at", { ascending: false }).limit(3000),
+    canEdit ? supabase.from("ctal_loads").select("carrier_id, truck, driver").order("created_at", { ascending: false }).limit(3000) : { data: [] },
   ]);
 
   const history: Record<string, TruckDriver[]> = {};
@@ -34,9 +34,9 @@ export default async function WeekLogPage({ params, searchParams }: { params: Pr
   return (
     <>
       <WeekHeader week={week} active="log">
-        <WeekSettings week={week} empty={loads.length === 0} />
+        {canEdit && <WeekSettings week={week} empty={loads.length === 0} />}
       </WeekHeader>
-      <LogGrid week={week} initialLoads={loads} carriers={carriers} customers={customers} history={history} expired={expired} focusTicket={ticket} />
+      <LogGrid key={week.id} canEdit={canEdit} week={week} initialLoads={loads} carriers={carriers} customers={customers} history={history} expired={expired} focusTicket={ticket} />
     </>
   );
 }
