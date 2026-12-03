@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { descriptions, quantities, validDate } from "./fields";
+import { descriptions, dispatchRoutes, quantities, validDate } from "./fields";
 
 import { isSaturday, mondayOf } from "./period";
 
@@ -99,7 +99,19 @@ export async function saveProductionEntry(_: Result, form: FormData): Promise<Re
       ));
       const customerId = text(form, "production_customer_id");
       if (customerId && !uuid.test(customerId)) return { error: "Choose a valid production customer." };
+      const route = text(form, "dispatch_route");
+      if ((!route && !id) || (route && !Object.hasOwn(dispatchRoutes, route))) {
+        return { error: "Choose the truck entry’s dispatch route." };
+      }
+      const dispatchLoads = number(form, "dispatch_loads", 0, 9999999, null);
+      const scoredRoute = route && route !== "other";
+      if (scoredRoute && (dispatchLoads === null || dispatchLoads > Number(counts.loads))) {
+        return { error: "Enter dispatch loads between zero and the total loads." };
+      }
+      if (scoredRoute && !labels.driver) return { error: "Enter the driver assigned to this dispatch." };
       const payload = {
+        dispatch_route: route || null,
+        dispatch_loads: scoredRoute ? dispatchLoads : null,
         production_customer_id: customerId || null,
         ...labels, ...counts, work_date,
         adjustment: number(form, "adjustment", 6, 9999999, 0, true),
@@ -114,5 +126,6 @@ export async function saveProductionEntry(_: Result, form: FormData): Promise<Re
     return { error: error instanceof Error ? error.message : "Could not save the entry." };
   }
   revalidatePath(path);
+  revalidatePath(`${path}/productivity`);
   redirect(workdayUrl(form, work_date));
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { saveProductionCustomer, saveProductionDay, saveProductionEntry } from "@/lib/trucking-production/actions";
-import { descriptions, quantities, type ProductionCustomer, type ProductionDay, type ProductionEntry } from "@/lib/trucking-production/fields";
+import { descriptions, dispatchRoutes, quantities, type ProductionCustomer, type ProductionDay, type ProductionEntry } from "@/lib/trucking-production/fields";
 
 import { isSaturday } from "@/lib/trucking-production/period";
 
@@ -54,6 +54,8 @@ export function EntryForm({ date, entry, weekly, customers }: {
   customers: ProductionCustomer[];
 }) {
   const [state, action, pending] = useActionState(saveProductionEntry, { error: "" });
+  const [route, setRoute] = useState(entry?.dispatch_route ?? "");
+  const scoredRoute = route !== "" && route !== "other";
   return (
     <form action={action} onSubmit={(event) => submit(event, action)} className="mt-3 space-y-3 text-sm">
       <input type="hidden" name="work_date" value={date} />
@@ -72,6 +74,17 @@ export function EntryForm({ date, entry, weekly, customers }: {
           </select>
           {entry?.customer_rate_per_ton != null && <span className="text-xs text-zinc-600">Saved rate: ${entry.customer_rate_per_ton}/ton</span>}
         </label>
+        <label>Dispatch route
+          <select className={input} name="dispatch_route" value={route} onChange={(event) => setRoute(event.target.value)} required={!entry}>
+            <option value="">{entry ? "Infer from historical tonnage" : "Select dispatch route"}</option>
+            {Object.entries(dispatchRoutes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        {scoredRoute && (
+          <label>Loads for this dispatch
+            <input className={input} name="dispatch_loads" type="number" min="0" step="1" defaultValue={entry?.dispatch_loads ?? ""} required />
+          </label>
+        )}
         {quantities.map(([name, label, step]) => (
           <label key={name}>{label}<input className={input} name={name} type="number" min="0" step={step} defaultValue={entry?.[name]} placeholder="0" /></label>
         ))}
