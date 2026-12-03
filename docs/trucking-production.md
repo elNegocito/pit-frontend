@@ -1,11 +1,12 @@
 # Trucking production
 
-Admin-only from Dashboard → Trucking production. Apply migration `014_trucking_production.sql` before deploying. The page and every server action require the admin role; the database tables and security-invoker reporting views also enforce it.
+Admin-only from Dashboard → Trucking production. Apply the Trucking Production and customer rates migrations before deploying. The page and every server action require the admin role; the database tables and security-invoker reporting views also enforce it.
 
 ## How the web version maps to the workbook
 
-- Create a day when it was actually worked. The monthly summary counts only recorded days and shows gross, goal, variance, attainment and cumulative results. Saturday starts with a zero goal, but the goal can be edited.
+- Create a day when it was actually worked. Reports show recorded days, loads, gross, goal, variance, attainment and cumulative results for a calendar month or a Monday–Sunday week. Saturday gross contributes to the accumulated production and the Saturday revenue goal is zero.
 - Enter truck, equipment, driver, loads and material/customer quantities. The daily rates start at $10.50 Ashgrove, $12.00 GP/ASG R.M., and $5.95 Alumina/Silica per ton. Other charges or credits are entered as an adjustment; a gross override replaces the formula. Driver pay is optional and is not calculated by or synced to Payroll.
+- In **Manage customers and rates**, add or edit a customer and price per ton. In a truck entry, select the customer and enter **Customer tons**. Amrize US Lime starts at $11 per ton. The first time an entry is assigned that customer it captures the current rate. Later catalog changes apply to new entries.
 - A driver hauling Alumina or Silica has an eight-load target; otherwise a driver hauling Ashgrove or GP has a five-load target. Other entries have no load target. Missing loads are not cancelled out by other trucks exceeding their targets.
 
 ## Load the existing October history

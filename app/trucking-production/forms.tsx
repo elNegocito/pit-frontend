@@ -1,8 +1,10 @@
 "use client";
 
 import { startTransition, useActionState, type FormEvent } from "react";
-import { saveProductionDay, saveProductionEntry } from "@/lib/trucking-production/actions";
-import { descriptions, quantities, type ProductionDay, type ProductionEntry } from "@/lib/trucking-production/fields";
+import { saveProductionCustomer, saveProductionDay, saveProductionEntry } from "@/lib/trucking-production/actions";
+import { descriptions, quantities, type ProductionCustomer, type ProductionDay, type ProductionEntry } from "@/lib/trucking-production/fields";
+
+import { isSaturday } from "@/lib/trucking-production/period";
 
 const input = "block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2";
 const button = "rounded-lg bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50";
@@ -13,13 +15,14 @@ function submit(event: FormEvent<HTMLFormElement>, action: (data: FormData) => v
   startTransition(() => action(data));
 }
 
-export function DayForm({ date, day }: { date: string; day?: ProductionDay }) {
+export function DayForm({ date, day, weekly }: { date: string; day?: ProductionDay; weekly: boolean }) {
   const [state, action, pending] = useActionState(saveProductionDay, { error: "" });
   return (
     <form action={action} onSubmit={(event) => submit(event, action)} className="space-y-3 rounded-xl border bg-white p-4 text-sm">
+      <input type="hidden" name="period" value={weekly ? "week" : "month"} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label>Work date<input className={input} type="date" name="work_date" defaultValue={date} readOnly required /></label>
-        <label>Revenue goal ($)<input className={input} type="number" name="revenue_goal" min="0" step=".01" defaultValue={day?.revenue_goal ?? (new Date(`${date}T00:00:00Z`).getUTCDay() === 6 ? 0 : 22702)} required /></label>
+        <label>Revenue goal ($)<input className={input} type="number" name="revenue_goal" min="0" step=".01" defaultValue={isSaturday(date) ? 0 : day?.revenue_goal ?? 22702} readOnly={isSaturday(date)} required /></label>
         <label>Ashgrove ($/ton)<input className={input} type="number" name="ashgrove_rate" min="0" step=".0001" defaultValue={day?.ashgrove_rate ?? 10.5} required /></label>
         <label>GP/ASG R.M. ($/ton)<input className={input} type="number" name="gp_rate" min="0" step=".0001" defaultValue={day?.gp_rate ?? 12} required /></label>
         <label>Alumina / Silica ($/ton)<input className={input} type="number" name="shale_rate" min="0" step=".0001" defaultValue={day?.shale_rate ?? 5.95} required /></label>
@@ -31,16 +34,44 @@ export function DayForm({ date, day }: { date: string; day?: ProductionDay }) {
   );
 }
 
-export function EntryForm({ date, entry }: { date: string; entry?: ProductionEntry }) {
+export function CustomerForm({ customer }: { customer?: ProductionCustomer }) {
+  const [state, action, pending] = useActionState(saveProductionCustomer, { error: "" });
+  return (
+    <form action={action} onSubmit={(event) => submit(event, action)} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
+      {customer && <input type="hidden" name="id" value={customer.id} />}
+      <label>Customer name<input className={input} name="name" maxLength={120} defaultValue={customer?.name} required /></label>
+      <label>Price per ton ($)<input className={input} name="rate_per_ton" type="number" min="0" max="99999" step=".0001" defaultValue={customer?.rate_per_ton} required /></label>
+      <button className={button} disabled={pending}>{customer ? "Save customer" : "Add customer"}</button>
+      {state.error && <p role="alert" className="w-full text-red-700">{state.error}</p>}
+    </form>
+  );
+}
+
+export function EntryForm({ date, entry, weekly, customers }: {
+  date: string;
+  entry?: ProductionEntry;
+  weekly: boolean;
+  customers: ProductionCustomer[];
+}) {
   const [state, action, pending] = useActionState(saveProductionEntry, { error: "" });
   return (
     <form action={action} onSubmit={(event) => submit(event, action)} className="mt-3 space-y-3 text-sm">
       <input type="hidden" name="work_date" value={date} />
+      <input type="hidden" name="period" value={weekly ? "week" : "month"} />
       {entry && <input type="hidden" name="id" value={entry.id} />}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {descriptions.map(([name, label, max]) => (
           <label key={name}>{label}<input className={input} name={name} maxLength={max} defaultValue={entry?.[name]} required={name === "truck"} /></label>
         ))}
+        <label>Production customer
+          <select className={input} name="production_customer_id" defaultValue={entry?.production_customer_id ?? ""}>
+            <option value="">None</option>
+            {customers.map((customer) => (
+              <option key={customer.id} value={customer.id}>{customer.name} · ${customer.rate_per_ton}/ton</option>
+            ))}
+          </select>
+          {entry?.customer_rate_per_ton != null && <span className="text-xs text-zinc-600">Saved rate: ${entry.customer_rate_per_ton}/ton</span>}
+        </label>
         {quantities.map(([name, label, step]) => (
           <label key={name}>{label}<input className={input} name={name} type="number" min="0" step={step} defaultValue={entry?.[name]} placeholder="0" /></label>
         ))}
