@@ -1,3 +1,5 @@
+import { ReportActions } from "../ReportActions";
+import { reportDates, type TruckingReport } from "@/lib/trucking-production/pdf";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -24,9 +26,13 @@ function Headers({ labels }: { labels: string[] }) {
   );
 }
 
-function TotalsCells({ totals }: { totals: ProductivityTotals }) {
+function totalValues(totals: ProductivityTotals) {
   return [totals.evaluated, totals.met, totals.loads, totals.goal, totals.loads - totals.goal,
-    percent(totals.loads, totals.goal)].map((value, i) => <td className={cell} key={i}>{value}</td>);
+    percent(totals.loads, totals.goal)];
+}
+
+function TotalsCells({ totals }: { totals: ProductivityTotals }) {
+  return totalValues(totals).map((value, i) => <td className={cell} key={i}>{value}</td>);
 }
 
 export default async function DriverProductivityPage({ searchParams }: PageProps<"/trucking-production/productivity">) {
@@ -47,6 +53,23 @@ export default async function DriverProductivityPage({ searchParams }: PageProps
   });
   const orderQuery = worstFirst ? "&order=lowest" : "";
 
+  const report: TruckingReport = {
+    title: "Driver productivity",
+    period: reportDates(start, end),
+    filename: `trucking-productivity-${start}.pdf`,
+    summary: [
+      ["Dispatch loads", team.loads],
+      ["Load goal", team.goal],
+      ["Loads vs goal", percent(team.loads, team.goal)],
+      ["Driver-days met", team.met + "/" + team.evaluated],
+      ["Days needing review", team.review],
+    ],
+    tables: [
+      ...(!weekly && weeks.length ? [{ title: "Team by week", columns: ["Week of", ...totalsHeaders], rows: weeks.map(([date, totals]) => [date, ...totalValues(totals)]) }] : []),
+      { title: worstFirst ? "Driver ranking - lowest first" : "Driver ranking - highest first", columns: ["Driver", ...totalsHeaders], rows: ranked.map((row) => [row.name, ...totalValues(row)]) },
+    ],
+  };
+
   return (
     <main className="w-full flex-1 px-4 py-6">
       <div className="mx-auto max-w-7xl space-y-5">
@@ -55,12 +78,8 @@ export default async function DriverProductivityPage({ searchParams }: PageProps
         <PeriodFilter path={path} period={period} />
         {days === null ? <p role="alert" className={`${card} p-4 text-red-700`}>Could not load driver productivity.</p> : (
           <>
-            <SummaryCards label="Team totals" columns="four" items={[
-              ["Dispatch loads", team.loads],
-              ["Load goal", team.goal],
-              ["Loads vs goal", percent(team.loads, team.goal)],
-              ["Driver-days met", team.met + "/" + team.evaluated],
-            ]} />
+            <ReportActions report={report} />
+            <SummaryCards label="Team totals" columns="four" items={report.summary ?? []} />
             {!weekly && weeks.length > 0 && (
               <div className={tableCard}>
                 <table className="w-full text-left text-sm">

@@ -36,6 +36,12 @@ export default async function WorkdayPage({ params, searchParams }: PageProps<"/
       <div className="flex flex-wrap gap-2">
         <Link className={btn} href={`/trucking-production?${query}`}>← Production report</Link>
         {day && <Link className={btn} href={`${path}/settings?${query}`}>Edit rates and goal</Link>}
+        {day && !summary.error && (
+          <div className="flex flex-wrap gap-2 print:hidden" role="group" aria-label="Workday report actions">
+            <a className={btn} href={`${path}/report`} download>Download PDF</a>
+            <a className={btn} href={`${path}/report?print=1`} target="_blank" rel="noopener noreferrer">Print</a>
+          </div>
+        )}
         {day && <Link className={btnPrimary} href={`${path}/entries/new?${query}`}>Add truck entry</Link>}
       </div>
       {summary.error || entries.error ? <p role="alert" className={`${card} p-4 text-red-700`}>Could not load this workday.</p> : day ? (
