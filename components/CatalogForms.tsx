@@ -13,6 +13,7 @@ import {
   type FormState,
 } from "@/lib/catalogs/actions";
 import type { Customer, JobOrder, Material, Truck } from "@/lib/types";
+import { btn, btnPrimary, card, field, input } from "@/lib/backoffice/ui";
 
 function ErrorLine({ state }: { state: FormState }) {
   if (!state) return null;
@@ -22,17 +23,17 @@ function ErrorLine({ state }: { state: FormState }) {
 export function MaterialCreateForm() {
   const [state, action, pending] = useActionState(createMaterial, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex-1 text-sm font-medium">
           New material
-          <input name="name" required maxLength={120} placeholder="e.g. ROAD BASE" className="mt-1 w-full rounded-lg border px-3 py-2" />
+          <input name="name" required maxLength={120} placeholder="e.g. ROAD BASE" className={`${input} mt-1`} />
         </label>
         <label className="text-sm font-medium">
           $ / ton
-          <input name="price" required type="number" min="0" step="0.01" placeholder="0.00" className="mt-1 w-32 rounded-lg border px-3 py-2" />
+          <input name="price" required type="number" min="0" step="0.01" placeholder="0.00" className={`${field} mt-1 block w-32`} />
         </label>
-        <button disabled={pending} className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button disabled={pending} className={btnPrimary}>
           Add
         </button>
       </div>
@@ -44,7 +45,7 @@ export function MaterialCreateForm() {
 export function MaterialRowForm({ material }: { material: Material }) {
   const [state, action, pending] = useActionState(updateMaterial, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="id" value={material.id} />
         <label className="flex-1 text-sm font-medium">
@@ -59,7 +60,7 @@ export function MaterialRowForm({ material }: { material: Material }) {
           <input type="checkbox" name="active" defaultChecked={material.active} className="h-4 w-4" />
           Active
         </label>
-        <button disabled={pending} className="rounded-lg border px-4 py-2 text-sm hover:bg-zinc-100 disabled:opacity-50">
+        <button disabled={pending} className={btn}>
           Save
         </button>
       </div>
@@ -71,7 +72,7 @@ export function MaterialRowForm({ material }: { material: Material }) {
 export function CustomerMergeForm({ customers }: { customers: Customer[] }) {
   const [state, action, pending] = useActionState(mergeCustomers, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <h2 className="text-sm font-semibold">Merge duplicates</h2>
       <p className="text-xs text-zinc-500">Moves all orders from source into target, then deletes source.</p>
       <div className="mt-2 flex flex-wrap items-end gap-3">
@@ -93,7 +94,7 @@ export function CustomerMergeForm({ customers }: { customers: Customer[] }) {
             ))}
           </select>
         </label>
-        <button disabled={pending} className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button disabled={pending} className={btnPrimary}>
           Merge
         </button>
       </div>
@@ -105,12 +106,12 @@ export function CustomerMergeForm({ customers }: { customers: Customer[] }) {
 export function CustomerRenameForm({ customer }: { customer: Customer }) {
   const [state, action, pending] = useActionState(renameCustomer, null);
   return (
-    <form action={action} className="flex items-end gap-3 rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} flex flex-wrap items-end gap-3 p-4`}>
       <input type="hidden" name="id" value={customer.id} />
       <label className="flex-1 text-sm font-medium">
         <input name="name" defaultValue={customer.name} required maxLength={120} className="w-full rounded-lg border px-3 py-2" />
       </label>
-      <button disabled={pending} className="rounded-lg border px-4 py-2 text-sm hover:bg-zinc-100 disabled:opacity-50">
+      <button disabled={pending} className={btn}>
         Rename
       </button>
       <ErrorLine state={state} />
@@ -121,7 +122,7 @@ export function CustomerRenameForm({ customer }: { customer: Customer }) {
 export function TruckCreateForm() {
   const [state, action, pending] = useActionState(createTruck, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex-1 text-sm font-medium">
           New truck #
@@ -131,7 +132,7 @@ export function TruckCreateForm() {
           Tare (tons, empty)
           <input name="tare" required type="number" min="0.01" max="200" step="0.01" placeholder="15" className="mt-1 w-32 rounded-lg border px-3 py-2" />
         </label>
-        <button disabled={pending} className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button disabled={pending} className={btnPrimary}>
           Add
         </button>
       </div>
@@ -143,7 +144,7 @@ export function TruckCreateForm() {
 export function TruckRowForm({ truck }: { truck: Truck }) {
   const [state, action, pending] = useActionState(updateTruck, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="id" value={truck.id} />
         <label className="flex-1 text-sm font-medium">
@@ -158,7 +159,7 @@ export function TruckRowForm({ truck }: { truck: Truck }) {
           <input type="checkbox" name="active" defaultChecked={truck.active} className="h-4 w-4" />
           Active
         </label>
-        <button disabled={pending} className="rounded-lg border px-4 py-2 text-sm hover:bg-zinc-100 disabled:opacity-50">
+        <button disabled={pending} className={btn}>
           Save
         </button>
       </div>
@@ -181,7 +182,7 @@ function CustomerSelect({ customers, defaultValue }: { customers: Customer[]; de
 export function JobOrderCreateForm({ customers }: { customers: Customer[] }) {
   const [state, action, pending] = useActionState(createJobOrder, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex-1 text-sm font-medium">
           New order
@@ -191,7 +192,7 @@ export function JobOrderCreateForm({ customers }: { customers: Customer[] }) {
           Customer
           <CustomerSelect customers={customers} />
         </label>
-        <button disabled={pending} className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button disabled={pending} className={btnPrimary}>
           Add
         </button>
       </div>
@@ -203,7 +204,7 @@ export function JobOrderCreateForm({ customers }: { customers: Customer[] }) {
 export function JobOrderRowForm({ order, customers }: { order: JobOrder; customers: Customer[] }) {
   const [state, action, pending] = useActionState(updateJobOrder, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="id" value={order.id} />
         <label className="flex-1 text-sm font-medium">
@@ -218,7 +219,7 @@ export function JobOrderRowForm({ order, customers }: { order: JobOrder; custome
           <input type="checkbox" name="active" defaultChecked={order.active} className="h-4 w-4" />
           Active
         </label>
-        <button disabled={pending} className="rounded-lg border px-4 py-2 text-sm hover:bg-zinc-100 disabled:opacity-50">
+        <button disabled={pending} className={btn}>
           Save
         </button>
       </div>

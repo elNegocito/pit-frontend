@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "@/components/SignOutButton";
+import { navAction, navBar, navItem, navState } from "@/lib/backoffice/ui";
 
 const TABS = [
   { href: "/ctal", label: "Overview", exact: true },
@@ -15,7 +16,7 @@ const TABS = [
 export function CtalNav({ readOnly, logo }: { readOnly: boolean; logo?: React.ReactNode }) {
   const path = usePathname();
   return (
-    <header className="border-b border-pine-950 bg-pine-900 text-white print:hidden">
+    <header className={navBar}>
       <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-6 gap-y-1 px-4">
         <Link href={readOnly ? "/ctal/weeks" : "/ctal"} className="my-2 shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ctal-orange">
           {logo ? (
@@ -34,9 +35,7 @@ export function CtalNav({ readOnly, logo }: { readOnly: boolean; logo?: React.Re
                 key={t.href}
                 href={t.href}
                 aria-current={on ? "page" : undefined}
-                className={`border-b-2 px-3 py-3 text-sm whitespace-nowrap outline-none focus-visible:bg-pine-700 ${
-                  on ? "border-ctal-orange font-medium text-white" : "border-transparent text-pine-200 hover:text-white"
-                }`}
+                className={`${navItem} ${navState(on)}`}
               >
                 {t.label}
               </Link>
@@ -49,7 +48,7 @@ export function CtalNav({ readOnly, logo }: { readOnly: boolean; logo?: React.Re
               PIT #2 dashboard
             </Link>
           )}
-          <SignOutButton className="rounded-md border border-pine-700 px-2.5 py-1.5 text-sm text-pine-200 hover:bg-pine-700 hover:text-white" />
+          <SignOutButton className={navAction} />
         </div>
       </div>
     </header>

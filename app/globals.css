@@ -18,7 +18,7 @@
   --shadow-cute: 0 8px 24px -4px rgba(244, 63, 94, 0.15), 0 4px 8px -2px rgba(244, 63, 94, 0.08);
   --shadow-cute-sm: 0 4px 12px rgba(244, 63, 94, 0.12);
 
-  /* CTAL: black and orange on warm paper (existing pine utility names). */
+  /* CTAL and backoffice: black and orange on warm paper (pine utility names). */
   --color-pine-950: #181411;
   --color-pine-900: #24201d;
   --color-pine-700: #934412;

@@ -11,6 +11,7 @@ import {
 } from "@/lib/orders/query";
 import { todayInPit } from "@/lib/timezone";
 import type { Customer, Material } from "@/lib/types";
+import { btn, btnPrimary, card, input } from "@/lib/backoffice/ui";
 
 interface Props {
   initial: OrderFilters;
@@ -20,7 +21,7 @@ interface Props {
   materials: Material[];
 }
 
-const cls = "w-full rounded-lg border px-3 py-2 text-sm";
+const cls = `${input} mt-1`;
 
 export function OrdersFilters({ initial, sort, dir, customers, materials }: Props) {
   const router = useRouter();
@@ -41,7 +42,7 @@ export function OrdersFilters({ initial, sort, dir, customers, materials }: Prop
   }
 
   return (
-    <div className="rounded-2xl bg-white p-4 shadow">
+    <div className={`${card} p-4`}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <label className="text-xs font-medium">
           Day
@@ -78,7 +79,7 @@ export function OrdersFilters({ initial, sort, dir, customers, materials }: Prop
           <button
             type="button"
             onClick={() => setDay(todayInPit())}
-            className="rounded-lg border px-3 py-2 text-sm hover:bg-zinc-100"
+            className={btn}
           >
             Today
           </button>
@@ -89,7 +90,7 @@ export function OrdersFilters({ initial, sort, dir, customers, materials }: Prop
               setF(next);
               apply(next);
             }}
-            className="rounded-lg border px-3 py-2 text-sm hover:bg-zinc-100"
+            className={btn}
           >
             All dates
           </button>
@@ -165,7 +166,7 @@ export function OrdersFilters({ initial, sort, dir, customers, materials }: Prop
         <button
           type="button"
           onClick={() => apply(f)}
-          className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white"
+          className={btnPrimary}
         >
           Apply filters
         </button>
@@ -175,7 +176,7 @@ export function OrdersFilters({ initial, sort, dir, customers, materials }: Prop
             setF(EMPTY_FILTERS);
             router.push("/dashboard");
           }}
-          className="rounded-lg border px-5 py-2 text-sm hover:bg-zinc-100"
+          className={btn}
         >
           Clear
         </button>

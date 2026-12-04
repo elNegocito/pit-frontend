@@ -6,7 +6,7 @@ import type { TicketEvent } from "@/lib/types";
 export function ChangesBanner({ events }: { events: TicketEvent[] }) {
   if (events.length === 0) return null;
   return (
-    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow">
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-amber-900">
           {events.length} ticket change{events.length === 1 ? "" : "s"} by the operator today

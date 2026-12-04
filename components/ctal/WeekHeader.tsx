@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SectionTabs } from "@/components/backoffice/SectionTabs";
 import { formatTicketDate } from "@/lib/timezone";
 import { weekLabel } from "@/lib/ctal/compute";
 import type { Week } from "@/lib/ctal/types";
@@ -27,20 +28,11 @@ export function WeekHeader({ week, active, readOnly, children }: { week: Week; a
         </div>
         {readOnly && <CtalLogo />}
       </div>
-      <nav aria-label="Week sections" className="mt-4 flex gap-1 overflow-x-auto border-b border-rule">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={`/ctal/weeks/${week.id}${t.path}`}
-            aria-current={t.key === active ? "page" : undefined}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap ${
-              t.key === active ? "border-pine-500 font-semibold text-pine-700" : "border-transparent text-zinc-600 hover:text-zinc-900"
-            }`}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="mt-4">
+        <SectionTabs label="Week sections" items={TABS.map((tab) => ({
+          href: `/ctal/weeks/${week.id}${tab.path}`, label: tab.label, active: tab.key === active,
+        }))} />
+      </div>
     </div>
   );
 }

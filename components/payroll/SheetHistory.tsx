@@ -77,11 +77,11 @@ const when = (iso: string) =>
 /** Who created / changed / voided the sheet and what changed (newest first). */
 export function SheetHistory({ events }: { events: PaySheetEvent[] }) {
   return (
-    <section className="rounded-2xl bg-white p-4 shadow">
+    <section className="rounded-xl border border-rule bg-white p-4">
       <h2 className="mb-2 text-sm font-semibold">History</h2>
       <ol className="space-y-3 text-sm">
         {events.map((e) => (
-          <li key={e.id} className="border-l-2 border-zinc-200 pl-3">
+          <li key={e.id} className="border-l-2 border-rule pl-3">
             <p>
               <strong>{e.actor_name ?? "—"}</strong>{" "}
               {e.action === "create" ? "created the sheet" : e.action === "void" ? "voided the sheet" : "edited"}
