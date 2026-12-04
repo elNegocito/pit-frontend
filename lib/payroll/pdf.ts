@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { ASG_LOGO } from "@/lib/backoffice/asg-brand";
 import { formatTicketDate } from "@/lib/timezone";
 import { DAY_LABELS, PAY_MODELS, PAYROLL_HEADER } from "./models";
 import { money, num } from "./compute";
@@ -36,19 +37,26 @@ export function buildSheetPdf(s: PaySheet): jsPDF {
   const W = doc.internal.pageSize.getWidth();
   const M = 40;
 
-  doc.setFont("helvetica", "bold").setFontSize(14);
-  doc.text(PAYROLL_HEADER.title, W / 2, 46, { align: "center" });
-  doc.setFont("helvetica", "normal").setFontSize(9);
-  doc.text(`${PAYROLL_HEADER.phone}  •  ${PAYROLL_HEADER.email}`, W / 2, 60, { align: "center" });
-  doc.text(`Sheet #${s.sheet_number}  •  ${model.label}`, W - M, 46, { align: "right" });
-  if (s.status === "void") {
-    doc.setTextColor(220, 38, 38).setFont("helvetica", "bold").setFontSize(16);
-    doc.text("VOID", M, 46);
-    doc.setTextColor(0, 0, 0);
+  const logoWidth = 108;
+  const logoHeight = logoWidth * ASG_LOGO.height / ASG_LOGO.width;
+  const contentTop = 94;
+
+  function header() {
+    doc.addImage(ASG_LOGO.src, "JPEG", M, 24, logoWidth, logoHeight, "asg-logo");
+    const textLeft = M + logoWidth + 20;
+    doc.setTextColor(0, 0, 0).setFont("helvetica", "bold").setFontSize(14);
+    doc.text(PAYROLL_HEADER.title, textLeft, 39);
+    doc.setFont("helvetica", "normal").setFontSize(9);
+    doc.text(`${PAYROLL_HEADER.phone}  •  ${PAYROLL_HEADER.email}`, textLeft, 53);
+    doc.text(`Sheet #${s.sheet_number}  •  ${model.label}`, textLeft, 67);
+    if (s.status === "void") {
+      doc.setTextColor(220, 38, 38).setFont("helvetica", "bold").setFontSize(16);
+      doc.text("VOID", W - M, 39, { align: "right" });
+    }
   }
 
   autoTable(doc, {
-    startY: 74,
+    startY: contentTop,
     theme: "plain",
     styles: { fontSize: 10, cellPadding: 2 },
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 70 }, 2: { fontStyle: "bold", cellWidth: 60 } },
@@ -56,7 +64,7 @@ export function buildSheetPdf(s: PaySheet): jsPDF {
       ["DRIVER:", s.driver_name, "NOTES:", s.notes ?? ""],
       ["PAY DATE:", d(s.pay_date), "", ""],
     ],
-    margin: { left: M, right: M },
+    margin: { top: contentTop, left: M, right: M },
   });
 
   autoTable(doc, {
@@ -69,10 +77,11 @@ export function buildSheetPdf(s: PaySheet): jsPDF {
     headStyles: { fillColor: [39, 39, 42] },
     footStyles: { fillColor: [244, 244, 245], textColor: 20 },
     columnStyles: Object.fromEntries(cols.flatMap((c, i) => (c.right ? [[i, { halign: "right" as const }]] : []))),
-    margin: { left: M, right: M },
+    margin: { top: contentTop, left: M, right: M },
   });
 
   const afterLoads = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
+  const summaryStartPage = doc.getCurrentPageInfo().pageNumber;
   const half = (W - 2 * M - 12) / 2;
 
   autoTable(doc, {
@@ -84,9 +93,11 @@ export function buildSheetPdf(s: PaySheet): jsPDF {
     headStyles: { fillColor: [39, 39, 42] },
     footStyles: { fillColor: [244, 244, 245], textColor: 20 },
     columnStyles: { 1: { halign: "right" } },
-    margin: { left: M, right: W - M - half },
+    margin: { top: contentTop, bottom: 45, left: M, right: W - M - half },
   });
   const hoursEnd = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+  const hoursPage = doc.getCurrentPageInfo().pageNumber;
+  doc.setPage(summaryStartPage);
 
   autoTable(doc, {
     startY: afterLoads,
@@ -95,7 +106,7 @@ export function buildSheetPdf(s: PaySheet): jsPDF {
     styles: { fontSize: 8, cellPadding: 3 },
     footStyles: { fillColor: [39, 39, 42], fontSize: 10 },
     columnStyles: { 1: { halign: "right", cellWidth: 80 } },
-    margin: { left: M + half + 12, right: M },
+    margin: { top: contentTop, bottom: 45, left: M + half + 12, right: M },
   });
   const summaryEnd = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
 
@@ -106,6 +117,14 @@ export function buildSheetPdf(s: PaySheet): jsPDF {
       ? `Last edited by ${s.updated_by_name ?? "—"} on ${new Date(s.updated_at).toLocaleString("en-US", { timeZone: "America/Chicago" })} (${s.edit_count} edit${s.edit_count === 1 ? "" : "s"})`
       : "",
   ].filter(Boolean);
-  doc.text(audit, M, Math.max(hoursEnd, summaryEnd) + 18);
+  const summaryPage = doc.getCurrentPageInfo().pageNumber;
+  doc.setPage(Math.max(hoursPage, summaryPage));
+  const lastY = Math.max(hoursPage >= summaryPage ? hoursEnd : 0, summaryPage >= hoursPage ? summaryEnd : 0);
+  doc.text(audit, M, lastY + 18);
+  const pages = doc.getNumberOfPages();
+  for (let page = 1; page <= pages; page += 1) {
+    doc.setPage(page);
+    header();
+  }
   return doc;
 }
