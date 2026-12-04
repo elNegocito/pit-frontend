@@ -8,12 +8,6 @@ import { btn, btnPrimary, card, input, tableCard, tableHead, tableRow, textLink 
 
 const cell = "px-3 py-2";
 const perPage = 40;
-const counters = [
-  ["Orders", "all"], ["On site", "on-site"], ["Pending delivery", "Pending delivery"],
-  ["Pick up today", "Pick up today"], ["Overdue", "Overdue"], ["Active", "Active"],
-  ["Completed", "Completed"], ["Assigned / en route", "assigned"],
-] as const;
-
 export default async function RollOffPage({ searchParams }: PageProps<"/roll-off">) {
   await requireAdmin();
   const sp = await searchParams;
@@ -44,16 +38,9 @@ export default async function RollOffPage({ searchParams }: PageProps<"/roll-off
   if (tracking) list = list.eq("tracking_status", tracking);
   if (param("on_site") === "1") list = list.eq("on_site", true);
   if (param("assigned") === "1") list = list.in("dispatch_status", ["Assigned", "En route"]);
-  const [orders, stats, trucks, drivers] = await Promise.all([
+  const [orders, trucks, drivers] = await Promise.all([
     list.order("scheduled_date", { nullsFirst: false }).order("order_date", { ascending: false }).order("id")
       .range(offset, offset + perPage - 1).returns<DispatchOrder[]>(),
-    Promise.all(counters.map(([, filter]) => {
-      const query = db.from("roll_off_dispatch").select("id", { head: true, count: "exact" });
-      if (filter === "all") return query;
-      if (filter === "on-site") return query.eq("on_site", true);
-      if (filter === "assigned") return query.in("dispatch_status", ["Assigned", "En route"]);
-      return query.eq("tracking_status", filter);
-    })),
     listAssets(db, "trucks", true),
     listAssets(db, "drivers", true),
   ]);
@@ -72,15 +59,6 @@ export default async function RollOffPage({ searchParams }: PageProps<"/roll-off
         <div><h1 className="text-2xl font-semibold">Roll-off dispatch</h1><p className="text-sm text-zinc-600">Work orders, rentals and pickups · {todayInPit()} (Chicago)</p></div>
         <Link href="/roll-off/orders/new" className={`${btnPrimary} self-start`}>New order</Link>
       </header>
-      <section aria-label="Operations overview" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {counters.map(([label, filter], i) => {
-          const href = filter === "all" ? "/roll-off" : filter === "on-site" ? "?on_site=1" :
-            filter === "assigned" ? "?assigned=1" : `?tracking=${encodeURIComponent(filter)}`;
-          return <Link href={href} key={filter} className={`${card} p-3 hover:border-pine-500 hover:bg-pine-50 ${filter === "Overdue" ? "text-red-800" : filter === "Pick up today" ? "text-amber-800" : ""}`}>
-            <p className="text-sm">{label}</p><strong className="text-lg">{stats[i].count ?? "—"}</strong>
-          </Link>;
-        })}
-      </section>
       <form action="/roll-off" className={`${card} grid gap-3 p-4 text-sm sm:grid-cols-2 md:grid-cols-4`}>
         <label>Order #<input className={input} name="q" defaultValue={search} /></label>
         <label>Date field<select className={input} name="date_by" defaultValue={param("date_by")}><option value="">Scheduled</option><option value="order">Order date</option><option value="due">Pickup due</option></select></label>

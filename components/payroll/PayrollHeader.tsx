@@ -15,7 +15,7 @@ export function PayrollHeader({ title, subtitle, role, active = "/payroll" }: {
 }) {
   return (
     <header className="mx-auto mb-4 w-full max-w-6xl space-y-3 print:hidden">
-      <div>
+      <div className="rounded-lg border border-rule border-l-4 border-l-ctal-orange bg-white px-4 py-3">
         <p className="text-xs font-semibold tracking-wide text-pine-700 uppercase">Payroll</p>
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <p className="text-sm text-zinc-600">{subtitle ?? "ASG Operations — Driver payroll"}</p>

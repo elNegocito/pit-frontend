@@ -6,7 +6,8 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { descriptions, dispatchRoutes, quantities, validDate } from "./fields";
 
-import { isSaturday, mondayOf } from "./period";
+import { todayInPit } from "@/lib/timezone";
+import { isSaturday, mondayOf, reportPeriod } from "./period";
 
 type Result = { error: string };
 const path = "/trucking-production";
@@ -29,7 +30,7 @@ function number(form: FormData, key: string, places: number, max: number, fallba
 
 function workdayUrl(form: FormData, date: string) {
   const period = form.get("period") === "week" ? `week=${mondayOf(date)}` : `month=${date.slice(0, 7)}`;
-  return `${path}?${period}&day=${date}#workday`;
+  return `${path}/workdays/${date}?${period}`;
 }
 
 export async function saveProductionCustomer(_: Result, form: FormData): Promise<Result> {
@@ -51,7 +52,8 @@ export async function saveProductionCustomer(_: Result, form: FormData): Promise
   }
   revalidatePath(path);
   revalidatePath(`${path}/customers`);
-  redirect(`${path}/customers`);
+  const { query } = reportPeriod({ week: text(form, "week"), month: text(form, "month") }, todayInPit());
+  redirect(`${path}/customers?${query}`);
 }
 
 export async function saveProductionDay(_: Result, form: FormData): Promise<Result> {

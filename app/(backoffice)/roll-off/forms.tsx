@@ -37,8 +37,8 @@ export function OrderForm({ order, assets, today }: {
       startTransition(() => action(data));
     }} className={`${card} space-y-4 p-4 text-sm`}>
       {order && <input type="hidden" name="id" value={order.id} />}
-      <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <legend className="mb-2 font-semibold">Order and job site</legend>
+      <fieldset className="grid gap-3 rounded-lg border border-rule px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
+        <legend className="px-2 font-semibold text-pine-950">Order and job site</legend>
         <Input label="Order #" name="order_number" maxLength={80} defaultValue={order?.order_number} required />
         <Input label="Order date" name="order_date" type="date" defaultValue={order?.order_date ?? today} required />
         <Pick label="Service" name="service" defaultValue={order?.service ?? services[0]}>{services.map((item) => <option key={item}>{item}</option>)}</Pick>
@@ -48,8 +48,8 @@ export function OrderForm({ order, assets, today }: {
         <Input label="Reference / PO" name="reference" maxLength={120} defaultValue={order?.reference} />
         <Input label="Charge ($)" name="charge" type="number" min="0" max="9999999999.99" step=".01" defaultValue={order?.charge ?? ""} />
       </fieldset>
-      <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <legend className="mb-2 font-semibold">Dispatch and assignment</legend>
+      <fieldset className="grid gap-3 rounded-lg border border-rule px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
+        <legend className="px-2 font-semibold text-pine-950">Dispatch and assignment</legend>
         <Input label="Scheduled service date" name="scheduled_date" type="date" defaultValue={order?.scheduled_date ?? ""} />
         <Pick label="Truck" name="truck_id" defaultValue={order?.truck_id ?? ""}>
           <option value="">Not assigned</option>{assets.trucks.filter((item) => item.active || item.id === order?.truck_id).map((item) => <option key={item.id} value={item.id}>{item.truck_number}{!item.active && " (inactive)"}</option>)}
@@ -60,8 +60,8 @@ export function OrderForm({ order, assets, today }: {
         <Pick label="Dispatch status" name="dispatch_status" defaultValue={order?.dispatch_status ?? dispatchStatuses[0]}>{dispatchStatuses.map((item) => <option key={item}>{item}</option>)}</Pick>
         <label className="sm:col-span-2">Driver instructions<textarea className={input} rows={2} name="instructions" maxLength={2000} defaultValue={order?.instructions} /></label>
       </fieldset>
-      <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <legend className="mb-2 font-semibold">Container and rental tracking</legend>
+      <fieldset className="grid gap-3 rounded-lg border border-rule px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
+        <legend className="px-2 font-semibold text-pine-950">Container and rental tracking</legend>
         <Pick label="Container" name="container_id" defaultValue={order?.container_id ?? ""} onChange={(event) => {
           const selected = containers.find((item) => item.id === event.target.value);
           if (selected?.size_yards) setSize(String(selected.size_yards));

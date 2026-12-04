@@ -31,12 +31,12 @@ export function BackofficeNav({ payrollOnly = false }: { payrollOnly?: boolean }
     <header className={navBar}>
       <div className="mx-auto flex w-full max-w-[1760px] flex-wrap items-center gap-x-4 px-4">
         <Link href={payrollOnly ? "/payroll" : "/dashboard"} className="py-3 font-semibold tracking-tight text-ctal-orange">
-          ASG Operations
+          {payrollOnly ? "Payroll" : "ASG Operations"}
         </Link>
         <nav aria-label={payrollOnly ? "Payroll sections" : "Backoffice sections"} className="order-last flex min-w-0 flex-1 basis-full gap-1 overflow-x-auto lg:order-none lg:basis-0">
           {tabs.map(([href, label]) => (
             <Link key={href} href={href} aria-current={active === href ? (path === href ? "page" : "location") : undefined}
-              className={`${navItem} ${navState(active === href)}`}>
+              className={`${navItem} ${navState(active === href)} ${active === href ? "bg-pine-700" : ""}`}>
               {label}
             </Link>
           ))}
