@@ -18,16 +18,17 @@
   --shadow-cute: 0 8px 24px -4px rgba(244, 63, 94, 0.15), 0 4px 8px -2px rgba(244, 63, 94, 0.08);
   --shadow-cute-sm: 0 4px 12px rgba(244, 63, 94, 0.12);
 
-  /* CTAL section: the dark green of the owner's carrier sheet on warm paper. */
-  --color-pine-950: #0f2e26;
-  --color-pine-900: #143d32;
-  --color-pine-700: #1c5b48;
-  --color-pine-500: #3d8a72;
-  --color-pine-200: #c9ddd3;
-  --color-pine-100: #e2ede7;
-  --color-pine-50: #f1f6f3;
-  --color-paper: #f4f4ef;
-  --color-rule: #dcdfd6;
+  /* CTAL and backoffice: black and orange on warm paper (pine utility names). */
+  --color-pine-950: #181411;
+  --color-pine-900: #24201d;
+  --color-pine-700: #934412;
+  --color-pine-500: #cc550a;
+  --color-pine-200: #ffca9f;
+  --color-pine-100: #ffe7d3;
+  --color-pine-50: #fff4e9;
+  --color-ctal-orange: #ff8a34;
+  --color-paper: #faf8f5;
+  --color-rule: #e7ddd5;
 }
 
 /* NOTE: no prefers-color-scheme dark block on purpose. All surfaces are

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { btn, tableCard, tableHead, tableRow } from "@/lib/backoffice/ui";
 import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteOrder } from "@/lib/orders/actions";
@@ -54,10 +55,10 @@ export function OrdersTable({ rows, filters, sort, dir, page, totalPages, total,
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl bg-white shadow">
+    <div className={tableCard}>
       <table className="w-full min-w-[900px] text-left text-sm">
         <thead>
-          <tr className="border-b bg-zinc-50">
+          <tr className={tableHead}>
             {COLUMNS.map((c) => (
               <th key={c.key} className="px-3 py-2 font-medium">
                 <Link
@@ -80,7 +81,7 @@ export function OrdersTable({ rows, filters, sort, dir, page, totalPages, total,
             const events = eventsByOrder[r.id] ?? [];
             return (
               <Fragment key={r.id}>
-                <tr className={`border-b last:border-0 hover:bg-zinc-50 ${isVoid ? "text-zinc-400 line-through" : ""}`}>
+                <tr className={`${tableRow} ${isVoid ? "text-zinc-400 line-through" : ""}`}>
                   <td className="px-3 py-2 whitespace-nowrap">{r.date}</td>
                   <td className="px-3 py-2">{r.customers?.name ?? "—"}</td>
                   <td className="px-3 py-2">{r.materials?.name ?? "—"}</td>
@@ -157,14 +158,14 @@ export function OrdersTable({ rows, filters, sort, dir, page, totalPages, total,
           <Link
             href={`/dashboard?${filtersToParams(filters, sort, dir, Math.max(1, page - 1)).toString()}`}
             aria-disabled={page <= 1}
-            className={`rounded-lg border px-3 py-1 ${page <= 1 ? "pointer-events-none opacity-40" : "hover:bg-zinc-100"}`}
+            className={`${btn} ${page <= 1 ? "pointer-events-none opacity-40" : ""}`}
           >
             ← Prev
           </Link>
           <Link
             href={`/dashboard?${filtersToParams(filters, sort, dir, page + 1).toString()}`}
             aria-disabled={page >= totalPages}
-            className={`rounded-lg border px-3 py-1 ${page >= totalPages ? "pointer-events-none opacity-40" : "hover:bg-zinc-100"}`}
+            className={`${btn} ${page >= totalPages ? "pointer-events-none opacity-40" : ""}`}
           >
             Next →
           </Link>

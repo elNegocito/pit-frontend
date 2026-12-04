@@ -21,7 +21,7 @@ export default async function WeekLogPage({ params, searchParams }: { params: Pr
     const { week, loads } = await loadWeek(supabase, id);
     return (
       <>
-        <WeekHeader week={week} active="log">{pdf}</WeekHeader>
+        <WeekHeader week={week} active="log" readOnly>{pdf}</WeekHeader>
         <ReadOnlyLog key={`${id}:${ticket ?? ""}`} loads={loads} focusTicket={ticket} />
       </>
     );

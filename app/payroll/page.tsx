@@ -7,6 +7,7 @@ import { isPayModel, PAY_MODEL_KEYS, PAY_MODELS, type PayModel } from "@/lib/pay
 import { sheetState } from "@/lib/payroll/status";
 import { DRIVER_SELECT, toDriver } from "@/lib/payroll/types";
 import { PayrollHeader } from "@/components/payroll/PayrollHeader";
+import { btn, btnPrimary, card, input, textLink } from "@/lib/backoffice/ui";
 import { SheetBadge } from "@/components/payroll/SheetBadge";
 import { FilterCombobox } from "@/components/payroll/FilterCombobox";
 
@@ -117,18 +118,18 @@ export default async function PayrollPage({
   };
 
   return (
-    <main className="min-h-full flex-1 bg-zinc-100 px-4 py-6">
+    <main className="w-full flex-1 px-4 py-6">
       <PayrollHeader title="Driver pay sheets" role={user.role} />
 
       <div className="mx-auto w-full max-w-6xl space-y-4">
-        <form className="grid gap-3 rounded-2xl bg-white p-4 shadow sm:grid-cols-3 lg:grid-cols-7">
+        <form className={`${card} grid gap-3 p-4 sm:grid-cols-3 lg:grid-cols-7`}>
           <label className="text-sm font-medium lg:col-span-2">
             Driver
             <FilterCombobox key={f.driver} name="driver" defaultValue={f.driver} options={drivers.map((x) => x.name)} placeholder="Name" />
           </label>
           <label className="text-sm font-medium">
             Drives
-            <select name="model" defaultValue={f.model} className="mt-1 w-full rounded-lg border px-3 py-2">
+            <select name="model" defaultValue={f.model} className={`${input} mt-1`}>
               <option value="">All</option>
               {PAY_MODEL_KEYS.map((k) => (
                 <option key={k} value={k}>
@@ -139,15 +140,15 @@ export default async function PayrollPage({
           </label>
           <label className="text-sm font-medium">
             Pay date from
-            <input type="date" name="from" defaultValue={f.from} className="mt-1 w-full rounded-lg border px-3 py-2" />
+            <input type="date" name="from" defaultValue={f.from} className={`${input} mt-1`} />
           </label>
           <label className="text-sm font-medium">
             Pay date to
-            <input type="date" name="to" defaultValue={f.to} className="mt-1 w-full rounded-lg border px-3 py-2" />
+            <input type="date" name="to" defaultValue={f.to} className={`${input} mt-1`} />
           </label>
           <label className="text-sm font-medium" title="Sheets whose loads cover this day">
             Worked on
-            <input type="date" name="worked" defaultValue={f.worked} className="mt-1 w-full rounded-lg border px-3 py-2" />
+            <input type="date" name="worked" defaultValue={f.worked} className={`${input} mt-1`} />
           </label>
           <label className="text-sm font-medium">
             Prepared / edited by
@@ -155,7 +156,7 @@ export default async function PayrollPage({
           </label>
           <label className="text-sm font-medium">
             Status
-            <select name="status" defaultValue={f.status} className="mt-1 w-full rounded-lg border px-3 py-2">
+            <select name="status" defaultValue={f.status} className={`${input} mt-1`}>
               <option value="">Default</option>
               <option value="current">Active</option>
               <option value="finished">Finished</option>
@@ -164,8 +165,8 @@ export default async function PayrollPage({
             </select>
           </label>
           <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
-            <button className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white">Search</button>
-            <Link href="/payroll" className="rounded-lg border px-4 py-2 text-sm hover:bg-zinc-100">
+            <button className={btnPrimary}>Search</button>
+            <Link href="/payroll" className={btn}>
               Clear
             </Link>
             <span className="ml-auto text-sm text-zinc-500">
@@ -187,13 +188,13 @@ export default async function PayrollPage({
               </summary>
               <div className="mt-3 space-y-3">
               {list.map(({ driver, sheets }) => (
-                <div key={driver.id} className="rounded-2xl bg-white p-4 shadow">
+                <div key={driver.id} className={`${card} p-4`}>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <span className="font-semibold">{driver.name}</span>
                     {driver.truck_number && <span className="text-sm text-zinc-500">Truck #{driver.truck_number}</span>}
                     {!driver.active && <span className="text-xs text-zinc-400">Inactive driver</span>}
                     {driver.active && (
-                      <Link href={`/payroll/new?driver=${driver.id}`} className="ml-auto rounded-lg border px-3 py-1 text-sm hover:bg-zinc-100">
+                      <Link href={`/payroll/new?driver=${driver.id}`} className={`${btn} ml-auto`}>
                         + New sheet
                       </Link>
                     )}
@@ -201,14 +202,14 @@ export default async function PayrollPage({
                   {sheets.length === 0 ? (
                     <p className="mt-2 text-sm text-zinc-400">No sheet this week.</p>
                   ) : (
-                    <ul className="mt-3 divide-y divide-zinc-100 border-t border-zinc-100">
+                    <ul className="mt-3 divide-y divide-rule border-t border-rule">
                       {sheets.map((r) => {
                         const state = sheetState(r.status, r.pay_date, today);
                         return (
                           <li key={r.id}>
                             <Link
                               href={`/payroll/${r.id}`}
-                              className={`flex flex-wrap items-center gap-x-5 gap-y-1 px-1 py-2 text-sm hover:bg-zinc-50 ${state === "void" ? "text-zinc-400" : ""}`}
+                              className={`flex flex-wrap items-center gap-x-5 gap-y-1 px-1 py-2 text-sm hover:bg-pine-50 ${state === "void" ? "text-zinc-400" : ""}`}
                             >
                               <span className="font-medium">#{r.sheet_number}</span>
                               <span>Pay date {d(r.pay_date)}</span>
@@ -240,9 +241,9 @@ export default async function PayrollPage({
           );
         })}
         {cards.length === 0 && (
-          <p className="rounded-2xl bg-white p-8 text-center text-sm text-zinc-400 shadow">
+          <p className={`${card} p-8 text-center text-sm text-zinc-600`}>
             No pay sheets found.{" "}
-            <Link href="/payroll/new" className="underline">
+            <Link href="/payroll/new" className={textLink}>
               Create one
             </Link>
           </p>
@@ -251,7 +252,7 @@ export default async function PayrollPage({
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-3 text-sm">
             {page > 1 && (
-              <Link href={qs(page - 1)} className="rounded-lg border bg-white px-3 py-1.5">
+              <Link href={qs(page - 1)} className={btn}>
                 ← Prev
               </Link>
             )}
@@ -259,7 +260,7 @@ export default async function PayrollPage({
               Page {page} of {totalPages}
             </span>
             {page < totalPages && (
-              <Link href={qs(page + 1)} className="rounded-lg border bg-white px-3 py-1.5">
+              <Link href={qs(page + 1)} className={btn}>
                 Next →
               </Link>
             )}

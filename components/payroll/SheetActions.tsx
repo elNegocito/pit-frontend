@@ -1,5 +1,6 @@
 "use client";
 
+import { btn, btnPrimary } from "@/lib/backoffice/ui";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,7 +32,6 @@ const EMAIL_FALLBACK: Record<string, string> = {
   send_failed: "Gmail could not send it.",
 };
 
-const btn = "rounded-lg border bg-white px-3 py-1.5 text-sm hover:bg-zinc-50 disabled:opacity-50";
 
 export function SheetActions({
   sheet,
@@ -126,7 +126,7 @@ export function SheetActions({
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         {sheet.status === "active" && (
-          <Link href={`/payroll/${sheet.id}/edit`} className="rounded-lg bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white">
+          <Link href={`/payroll/${sheet.id}/edit`} className={btnPrimary}>
             Edit
           </Link>
         )}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { jsPDF } from "jspdf";
+import { btn } from "@/lib/backoffice/ui";
 import autoTable from "jspdf-autotable";
 import { createClient } from "@/lib/supabase/client";
 import type { OrderFilters, SortDir, SortKey } from "@/lib/orders/query";
@@ -190,7 +191,7 @@ export function ExportButtons({ filters, sort, dir }: Props) {
         type="button"
         onClick={exportCsv}
         disabled={busy !== null}
-        className="rounded-lg border px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:opacity-50"
+        className={btn}
       >
         {busy === "csv" ? "Exporting…" : "Export CSV"}
       </button>
@@ -198,7 +199,7 @@ export function ExportButtons({ filters, sort, dir }: Props) {
         type="button"
         onClick={exportPdf}
         disabled={busy !== null}
-        className="rounded-lg border px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:opacity-50"
+        className={btn}
       >
         {busy === "pdf" ? "Exporting…" : "Export PDF"}
       </button>

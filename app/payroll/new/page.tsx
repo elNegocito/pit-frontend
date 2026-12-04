@@ -5,6 +5,7 @@ import { addDays, todayInPit, upcomingFriday } from "@/lib/timezone";
 import { DRIVER_SELECT, SHEET_SELECT, toDriver, toSheet, type PaySheet } from "@/lib/payroll/types";
 import { sheetRates } from "@/lib/payroll/models";
 import { PayrollHeader } from "@/components/payroll/PayrollHeader";
+import { card, textLink } from "@/lib/backoffice/ui";
 import { PaySheetForm } from "@/components/payroll/PaySheetForm";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
@@ -52,13 +53,13 @@ export default async function NewPaySheetPage({
 
 
   return (
-    <main className="min-h-full flex-1 bg-zinc-100 px-4 py-6">
-      <PayrollHeader title="New pay sheet" subtitle="Pick the driver: the pay template for what they drive fills in." role={user.role} />
+    <main className="w-full flex-1 px-4 py-6">
+      <PayrollHeader title="New pay sheet" subtitle="Pick the driver: the pay template for what they drive fills in." role={user.role} active="/payroll/new" />
       <div className="mx-auto w-full max-w-6xl">
         {list.length === 0 ? (
-          <p className="rounded-2xl bg-white p-6 text-sm shadow">
+          <p className={`${card} p-6 text-sm`}>
             No drivers yet.{" "}
-            <Link href="/payroll/drivers" className="font-medium underline">
+            <Link href="/payroll/drivers" className={textLink}>
               Add the drivers first
             </Link>
             .

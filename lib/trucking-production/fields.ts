@@ -18,9 +18,25 @@ export const descriptions = [
   ["excavation", "Excavation", 120],
 ] as const;
 
+export const dispatchRoutes = {
+  ashgrove: "GP Ashgrove",
+  asg_rm: "ASG R.M.",
+  alumina_silica: "Amrize Alumina / Silica",
+  us_lime: "Amrize US Lime",
+  other: "Other / no dispatch goal",
+} as const;
+
+export type DispatchRoute = keyof typeof dispatchRoutes;
+
+export type ProductionCustomer = { id: string; name: string; rate_per_ton: number };
+
 export type ProductionEntry = Record<(typeof descriptions)[number][0], string> &
   Record<(typeof quantities)[number][0], number> & {
     id: string;
+    production_customer_id: string | null;
+    customer_rate_per_ton: number | null;
+    dispatch_route: DispatchRoute | null;
+    dispatch_loads: number | null;
     adjustment: number;
     gross_override: number | null;
     driver_pay: number | null;

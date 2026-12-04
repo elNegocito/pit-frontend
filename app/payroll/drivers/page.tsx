@@ -23,11 +23,12 @@ export default async function DriversPage() {
   const drivers = (data ?? []).map(toDriver);
 
   return (
-    <main className="min-h-full flex-1 bg-zinc-100 px-4 py-6">
+    <main className="w-full flex-1 px-4 py-6">
       <PayrollHeader
         title="Drivers"
         subtitle="Pick the group first: mixer drivers get their own $ per hour, aggregate drivers their own %. New pay sheets start with that rate. Phone and email are used by Send."
         role={user.role}
+        active="/payroll/drivers"
       />
       <div className="mx-auto w-full max-w-6xl space-y-6">
         <DriverCreateForm />

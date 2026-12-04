@@ -78,7 +78,7 @@ export function FilterCombobox({
           id={listId}
           role="listbox"
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border bg-white font-normal shadow-lg"
+          className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-md border border-rule bg-white font-normal shadow-lg"
         >
           {matches.map((option, i) => (
             <li
@@ -91,7 +91,7 @@ export function FilterCombobox({
                 e.preventDefault();
                 pick(option);
               }}
-              className={`cursor-pointer px-3 py-2 text-sm hover:bg-zinc-100 ${i === active ? "bg-zinc-100" : ""}`}
+              className={`cursor-pointer px-3 py-2 text-sm hover:bg-pine-50 ${i === active ? "bg-pine-100" : ""}`}
             >
               {option}
             </li>

@@ -23,7 +23,7 @@ export default async function EditPaySheetPage({ params }: { params: Promise<{ i
     .order("name");
 
   return (
-    <main className="min-h-full flex-1 bg-zinc-100 px-4 py-6">
+    <main className="w-full flex-1 px-4 py-6">
       <PayrollHeader
         title={`Edit pay sheet #${sheet.sheet_number}`}
         subtitle="Every change is recorded with your name in the sheet history."

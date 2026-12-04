@@ -32,7 +32,7 @@ export default async function PaySheetPage({ params }: { params: Promise<{ id: s
   ]);
 
   return (
-    <main className="min-h-full flex-1 bg-zinc-100 px-4 py-6">
+    <main className="w-full flex-1 px-4 py-6">
       <PayrollHeader
         title={`Pay sheet #${sheet.sheet_number} — ${sheet.driver_name}`}
         subtitle={`Prepared by ${sheet.created_by_name ?? "—"} · ${when(sheet.created_at)}${

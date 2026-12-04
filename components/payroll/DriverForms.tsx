@@ -1,5 +1,6 @@
 "use client";
 
+import { btn, btnPrimary, card } from "@/lib/backoffice/ui";
 import { useActionState, useState } from "react";
 import { createDriver, updateDriver, type FormState } from "@/lib/payroll/actions";
 import { isPayModel, PAY_MODEL_KEYS, PAY_MODELS, type PayModel } from "@/lib/payroll/models";
@@ -100,10 +101,10 @@ function Fields({ driver }: { driver?: Driver }) {
 export function DriverCreateForm() {
   const [state, action, pending] = useActionState(createDriver, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <Fields />
-        <button disabled={pending} className="rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white disabled:opacity-50">
+        <button disabled={pending} className={btnPrimary}>
           Add
         </button>
       </div>
@@ -115,7 +116,7 @@ export function DriverCreateForm() {
 export function DriverRowForm({ driver }: { driver: Driver }) {
   const [state, action, pending] = useActionState(updateDriver, null);
   return (
-    <form action={action} className="rounded-2xl bg-white p-4 shadow">
+    <form action={action} className={`${card} p-4`}>
       <div className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="id" value={driver.id} />
         <Fields driver={driver} />
@@ -123,7 +124,7 @@ export function DriverRowForm({ driver }: { driver: Driver }) {
           <input type="checkbox" name="active" defaultChecked={driver.active} className="h-4 w-4" />
           Active
         </label>
-        <button disabled={pending} className="rounded-lg border px-4 py-2 text-sm hover:bg-zinc-100 disabled:opacity-50">
+        <button disabled={pending} className={btn}>
           Save
         </button>
       </div>

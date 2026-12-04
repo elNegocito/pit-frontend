@@ -1,5 +1,6 @@
 "use client";
 
+import { btn, btnPrimary, card } from "@/lib/backoffice/ui";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { savePaySheet } from "@/lib/payroll/actions";
@@ -61,7 +62,7 @@ function templateAdjustments(model: PayModel, keep: AdjRow[] = []): AdjRow[] {
 }
 
 const input = "w-full rounded-lg border px-2 py-1.5 text-sm";
-const cell = "rounded border border-zinc-200 px-1.5 py-1 text-sm focus:border-zinc-500 focus:outline-none";
+const cell = "rounded-md border border-rule px-1.5 py-1 text-sm focus:border-pine-500 focus:ring-2 focus:ring-pine-200 focus:outline-none";
 
 interface Props {
   drivers: Driver[];
@@ -279,7 +280,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
       className="space-y-4"
     >
       {/* Header: driver, pay model, pay date (truck # goes on each load) */}
-      <section className="rounded-2xl bg-white p-4 shadow">
+      <section className={`${card} p-4`}>
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm font-medium">
             Driver
@@ -359,7 +360,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
       </section>
 
       {/* Loads */}
-      <section className="rounded-2xl bg-white p-4 shadow">
+      <section className={`${card} p-4`}>
         <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold">Loads</h2>
@@ -380,7 +381,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
             <button
               type="button"
               onClick={applyTruckToAll}
-              className="rounded-lg border px-3 py-1.5 text-sm hover:bg-zinc-100"
+              className={btn}
               title="Put this truck # on every load (each one can still be changed)"
             >
               Apply to all loads
@@ -512,7 +513,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
               return [...rows, blankLoad(last?.date ?? "", last?.truck || truck)];
             })
           }
-          className="mt-2 rounded-lg border px-3 py-1.5 text-sm hover:bg-zinc-100"
+          className={`${btn} mt-2`}
         >
           + Add load
         </button>
@@ -520,7 +521,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
 
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Hours */}
-        <section className="rounded-2xl bg-white p-4 shadow">
+        <section className={`${card} p-4`}>
           <h2 className="mb-2 text-sm font-semibold">Driver hours @ {money(parsed.rate)}/hr</h2>
           <table className="w-full text-sm">
             <tbody>
@@ -581,7 +582,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
         </section>
 
         {/* Extras + summary */}
-        <section className="rounded-2xl bg-white p-4 shadow">
+        <section className={`${card} p-4`}>
           <h2 className="mb-2 text-sm font-semibold">Pay summary</h2>
           <dl className="space-y-1 text-sm">
             {model.byRevenue && (
@@ -668,7 +669,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
             <button
               type="button"
               onClick={() => setAdjustments((rows) => [...rows, { key: nextKey++, label: "", amountRaw: "" }])}
-              className="mt-1 rounded-lg border px-3 py-1 text-xs hover:bg-zinc-100"
+              className={`${btn} mt-1`}
             >
               + Add line
             </button>
@@ -680,11 +681,11 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
         </section>
       </div>
 
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow">
-        <button disabled={pending} className="rounded-lg bg-zinc-900 px-6 py-2 text-sm font-medium text-white disabled:opacity-50">
+      <div className={`${card} sticky bottom-0 flex flex-wrap items-center gap-3 p-4 shadow-sm`}>
+        <button disabled={pending} className={btnPrimary}>
           {pending ? "Saving…" : sheet ? "Save changes" : "Save pay sheet"}
         </button>
-        <button type="button" onClick={() => router.back()} className="rounded-lg border px-4 py-2 text-sm hover:bg-zinc-100">
+        <button type="button" onClick={() => router.back()} className={btn}>
           Cancel
         </button>
         <span className="ml-auto text-sm">
