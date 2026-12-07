@@ -27,10 +27,10 @@ VALUES
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT FROM public.trucking_driver_productivity WHERE driver_key = 'first driver'
-      AND loads = 7 AND goal = 8 AND NOT needs_review)
+      AND loads = 7 AND goal = 13 AND dispatches_met = 0 AND dispatches_evaluated = 2 AND NOT needs_review)
     OR (SELECT count(*) FROM public.trucking_driver_productivity WHERE driver_key = 'first driver') <> 1
-    OR NOT EXISTS (SELECT FROM public.trucking_driver_productivity WHERE driver_key = 'lime driver' AND loads = 0 AND goal = 5)
-    OR NOT EXISTS (SELECT FROM public.trucking_driver_productivity WHERE driver_key = 'legacy rm' AND loads = 5 AND goal = 5)
+    OR NOT EXISTS (SELECT FROM public.trucking_driver_productivity WHERE driver_key = 'lime driver' AND loads = 0 AND goal = 5 AND dispatches_met = 0 AND dispatches_evaluated = 1)
+    OR NOT EXISTS (SELECT FROM public.trucking_driver_productivity WHERE driver_key = 'legacy rm' AND loads = 5 AND goal = 5 AND dispatches_met = 1 AND dispatches_evaluated = 1)
     OR NOT EXISTS (SELECT FROM public.trucking_driver_productivity WHERE driver_key = 'legacy mixed' AND needs_review)
     OR EXISTS (SELECT FROM public.trucking_driver_productivity WHERE work_date = '2088-10-02')
     OR NOT EXISTS (SELECT FROM public.trucking_production_daily WHERE work_date = '2088-10-02' AND loads = 4 AND gross = 210) THEN

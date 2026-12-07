@@ -11,10 +11,10 @@ Admin-only from Dashboard → Trucking production. Apply the Trucking Production
 - Truck, equipment, driver, and excavation values are remembered as unique suggestions when an entry is saved. They appear in the fields' autocomplete lists.
 ## Driver productivity
 
-Open **Driver productivity** from Trucking Production. The monthly view includes a team breakdown by week. The weekly and monthly views both rank drivers by eligible loads divided by their total goal and allow sorting from lowest to highest. Select a driver to inspect the load count, goal and result for each evaluated day.
+Open **Driver productivity** from Trucking Production. The monthly view includes a team breakdown by week. Each driver's route goals are evaluated separately for each day: the report combines duplicate entries on the same route, compares that route's loads with its goal, and counts how many route goals were met. Driver ranking sorts by the share of dispatch goals met and can be reversed from lowest to highest. Load totals and total goals remain visible as additional context. Select a driver to inspect the loads, combined goal, and dispatch goals met for each day.
 
 - Add one or more dispatch lines to each truck entry, with the number of total loads belonging to each dispatch. Record zero for an assigned dispatch with no completed loads. Add a zero-goal dispatch for unrelated work.
-- Default goals start at 5 loads for GP Ashgrove, ASG R.M. and Amrize US Lime, and 8 for Amrize Alumina / Silica. Workdays keep their own goals. If a driver uses multiple trucks or runs multiple eligible routes in one day, their eligible loads are combined and the highest applicable daily goal is used.
+- Default goals start at 5 loads for GP Ashgrove, ASG R.M. and Amrize US Lime, and 8 for Amrize Alumina / Silica. Workdays keep their own goals. When a driver runs multiple eligible routes in one day, loads are combined by route, each route is compared with its own goal, and productivity counts how many route goals were met.
 - Historical records with a single recognized material use the recorded total loads. When a historical entry mixes eligible routes or other work without a separate dispatch count, that driver-day needs review before it contributes to the ranking.
 - Saturday loads and gross contribute to Trucking Production. Saturday is excluded from driver productivity.
 

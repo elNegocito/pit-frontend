@@ -16,7 +16,7 @@ const productionPath = "/trucking-production";
 const path = productionPath + "/productivity";
 const cell = "whitespace-nowrap px-3 py-2 tabular-nums";
 const percent = (value: number, target: number) => target ? (value / target * 100).toFixed(1) + "%" : "—";
-const totalsHeaders = ["Evaluated days", "Days met", "Dispatch loads", "Load goal", "Difference", "Loads vs goal"];
+const totalsHeaders = ["Evaluated days", "Days met", "Dispatches met", "Dispatch loads", "Load goal", "Difference", "Loads vs goal"];
 
 function Headers({ labels }: { labels: string[] }) {
   return (
@@ -27,7 +27,8 @@ function Headers({ labels }: { labels: string[] }) {
 }
 
 function totalValues(totals: ProductivityTotals) {
-  return [totals.evaluated, totals.met, totals.loads, totals.goal, totals.loads - totals.goal,
+  return [totals.evaluated, totals.met, `${totals.dispatchesMet}/${totals.dispatchesEvaluated}`,
+    totals.loads, totals.goal, totals.loads - totals.goal,
     percent(totals.loads, totals.goal)];
 }
 
@@ -48,7 +49,7 @@ export default async function DriverProductivityPage({ searchParams }: PageProps
   const { team, drivers, weeks } = summarizeProductivity(days ?? []);
   const worstFirst = search.order === "lowest";
   const ranked = drivers.filter((row) => row.evaluated > 0).sort((a, b) => {
-    const comparison = a.loads * b.goal - b.loads * a.goal;
+    const comparison = a.dispatchesMet * b.dispatchesEvaluated - b.dispatchesMet * a.dispatchesEvaluated;
     return (worstFirst ? comparison : -comparison) || a.name.localeCompare(b.name);
   });
   const orderQuery = worstFirst ? "&order=lowest" : "";
@@ -61,6 +62,7 @@ export default async function DriverProductivityPage({ searchParams }: PageProps
       ["Dispatch loads", team.loads],
       ["Load goal", team.goal],
       ["Loads vs goal", percent(team.loads, team.goal)],
+      ["Dispatches met", `${team.dispatchesMet}/${team.dispatchesEvaluated}`],
       ["Driver-days met", team.met + "/" + team.evaluated],
       ["Days needing review", team.review],
     ],
@@ -74,7 +76,7 @@ export default async function DriverProductivityPage({ searchParams }: PageProps
     <main className="w-full flex-1 px-4 py-6">
       <div className="mx-auto max-w-7xl space-y-5">
         <TruckingHeader active="productivity" title="Driver productivity" query={query}
-          description="Daily dispatch goals come from each workday’s saved dispatch settings. Saturday loads count toward production only." />
+          description="Each dispatch goal is evaluated separately for every driver-day. Saturday loads count toward production only." />
         <PeriodFilter path={path} period={period} />
         {days === null ? <p role="alert" className={`${card} p-4 text-red-700`}>Could not load driver productivity.</p> : (
           <>

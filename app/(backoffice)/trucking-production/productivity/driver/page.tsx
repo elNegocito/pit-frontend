@@ -26,7 +26,7 @@ export default async function DriverReportPage({ searchParams }: PageProps<"/tru
   const order = sp.order === "lowest" ? "&order=lowest" : "";
 
   const name = days?.[0]?.driver ?? driver;
-  const columns = ["Date", "Route", "Loads", "Goal", "Difference", "Status"];
+  const columns = ["Date", "Routes", "Loads", "Load goal", "Dispatches met", "Difference", "Status"];
   const report: TruckingReport = {
     title: `Driver report: ${name}`,
     period: reportDates(period.start, period.end),
@@ -35,13 +35,16 @@ export default async function DriverReportPage({ searchParams }: PageProps<"/tru
       ["Dispatch loads", team.loads],
       ["Load goal", team.goal],
       ["Loads vs goal", team.goal ? (100 * team.loads / team.goal).toFixed(1) + "%" : "—"],
+      ["Dispatches met", `${team.dispatchesMet}/${team.dispatchesEvaluated}`],
       ["Days met", team.met + "/" + team.evaluated],
       ["Days needing review", team.review],
     ],
     tables: [{
       title: "Daily dispatches", columns,
       rows: (days ?? []).map((row) => [row.work_date, row.routes.join(", "),
-        ...(row.needs_review ? ["-", "-", "-", "Needs review"] : [row.loads, row.goal, row.loads - row.goal, row.loads >= row.goal ? "Met" : "Below goal"])]),
+        ...(row.needs_review ? ["-", "-", "-", "-", "Needs review"] : [row.loads, row.goal,
+          `${row.dispatches_met}/${row.dispatches_evaluated}`, row.loads - row.goal,
+          row.dispatches_met === row.dispatches_evaluated ? "Met" : row.dispatches_met > 0 ? "Partially met" : "Below goal"])]),
     }],
   };
 
@@ -63,17 +66,18 @@ export default async function DriverReportPage({ searchParams }: PageProps<"/tru
                   <tr key={row.work_date} className={tableRow}>
                     <th scope="row" className={cell}><Link className={textLink} href={`/trucking-production/workdays/${row.work_date}?${period.query}`}>{formatTicketDate(row.work_date)}</Link></th>
                     <td className={cell}>{row.routes.join(", ")}</td>
-                    {row.needs_review ? <td colSpan={4} className={cell + " text-amber-800"}>Needs review</td> : (
+                    {row.needs_review ? <td colSpan={5} className={cell + " text-amber-800"}>Needs review</td> : (
                       <>
                         <td className={cell}>{row.loads}</td>
                         <td className={cell}>{row.goal}</td>
+                        <td className={cell}>{row.dispatches_met}/{row.dispatches_evaluated}</td>
                         <td className={cell}>{row.loads - row.goal}</td>
-                        <td className={cell}>{row.loads >= row.goal ? "Met" : "Below goal"}</td>
+                        <td className={cell}>{row.dispatches_met === row.dispatches_evaluated ? "Met" : row.dispatches_met > 0 ? "Partially met" : "Below goal"}</td>
                       </>
                     )}
                   </tr>
                 ))}
-                {!days.length && <tr><td className={cell} colSpan={6}>No eligible dispatches for this driver in the selected period.</td></tr>}
+                {!days.length && <tr><td className={cell} colSpan={columns.length}>No eligible dispatches for this driver in the selected period.</td></tr>}
               </tbody>
             </table>
           </div>

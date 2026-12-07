@@ -29,6 +29,8 @@ DECLARE
   v_customer_a uuid;
   v_customer_b uuid;
   v_saved uuid;
+  v_fulfilled uuid;
+  v_partial uuid;
 BEGIN
   SELECT id INTO v_new_material FROM public.trucking_production_materials WHERE name = 'Catalog test sand';
   SELECT id INTO v_new_dispatch FROM public.trucking_production_dispatches WHERE name = 'Catalog test route';
@@ -70,11 +72,32 @@ BEGIN
     jsonb_build_array(jsonb_build_object('customer_id', v_customer_a, 'tons', 2, 'loads', 1), jsonb_build_object('customer_id', v_customer_b, 'tons', 1, 'loads', 1))
   );
   IF NOT EXISTS (SELECT 1 FROM public.trucking_production_results WHERE id = v_saved AND gross = 39)
-    OR NOT EXISTS (SELECT 1 FROM public.trucking_driver_productivity WHERE work_date = v_old_date AND driver_key = 'catalog rpc driver' AND loads = 5 AND goal = 7 AND cardinality(routes) = 2)
+    OR NOT EXISTS (SELECT 1 FROM public.trucking_driver_productivity WHERE work_date = v_old_date AND driver_key = 'catalog rpc driver' AND loads = 5 AND goal = 11 AND dispatches_met = 0 AND dispatches_evaluated = 2 AND cardinality(routes) = 2)
     OR (SELECT count(*) FROM public.trucking_production_entry_customers WHERE entry_id = v_saved) <> 2
     OR (SELECT count(*) FROM public.trucking_production_entry_materials WHERE entry_id = v_saved) <> 2
     OR (SELECT count(*) FROM public.trucking_production_entry_dispatches WHERE entry_id = v_saved) <> 2 THEN
     RAISE EXCEPTION 'Multi-line entry total, customer/material lines, or dispatch productivity is incorrect';
+  END IF;
+
+  v_fulfilled := public.save_trucking_production_entry(
+    v_old_date, NULL,
+    '{"truck":"Catalog fulfilled truck","equipment":"","driver":"Catalog fulfilled driver","excavation":"","work_notes":"","loads":11,"adjustment":0,"gross_override":null,"driver_pay":null}'::jsonb,
+    '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('dispatch_id', v_rm, 'loads', 4), jsonb_build_object('dispatch_id', v_alumina, 'loads', 7)),
+    '[]'::jsonb
+  );
+  v_partial := public.save_trucking_production_entry(
+    v_old_date, NULL,
+    '{"truck":"Catalog partial truck","equipment":"","driver":"Catalog partial driver","excavation":"","work_notes":"","loads":11,"adjustment":0,"gross_override":null,"driver_pay":null}'::jsonb,
+    '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('dispatch_id', v_rm, 'loads', 5), jsonb_build_object('dispatch_id', v_alumina, 'loads', 6)),
+    '[]'::jsonb
+  );
+  IF NOT EXISTS (SELECT 1 FROM public.trucking_driver_productivity WHERE work_date = v_old_date
+      AND driver_key = 'catalog fulfilled driver' AND loads = 11 AND goal = 11 AND dispatches_met = 2 AND dispatches_evaluated = 2)
+    OR NOT EXISTS (SELECT 1 FROM public.trucking_driver_productivity WHERE work_date = v_old_date
+      AND driver_key = 'catalog partial driver' AND loads = 11 AND goal = 11 AND dispatches_met = 1 AND dispatches_evaluated = 2) THEN
+    RAISE EXCEPTION 'Multi-dispatch productivity must count each fulfilled route goal separately';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.trucking_production_suggestions WHERE kind = 'truck' AND value = 'Catalog RPC truck')
     OR NOT EXISTS (SELECT 1 FROM public.trucking_production_suggestions WHERE kind = 'driver' AND value = 'Catalog RPC driver') THEN
