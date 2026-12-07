@@ -4,7 +4,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { formatTicketDate, todayInPit } from "@/lib/timezone";
-import { dispatchRoutes } from "@/lib/trucking-production/fields";
 import { reportPeriod } from "@/lib/trucking-production/period";
 import { summarizeProductivity } from "@/lib/trucking-production/productivity";
 import { loadDriverDays } from "@/lib/trucking-production/queries";
@@ -41,7 +40,7 @@ export default async function DriverReportPage({ searchParams }: PageProps<"/tru
     ],
     tables: [{
       title: "Daily dispatches", columns,
-      rows: (days ?? []).map((row) => [row.work_date, row.routes.map((route) => dispatchRoutes[route]).join(", "),
+      rows: (days ?? []).map((row) => [row.work_date, row.routes.join(", "),
         ...(row.needs_review ? ["-", "-", "-", "Needs review"] : [row.loads, row.goal, row.loads - row.goal, row.loads >= row.goal ? "Met" : "Below goal"])]),
     }],
   };
@@ -63,7 +62,7 @@ export default async function DriverReportPage({ searchParams }: PageProps<"/tru
                 {days.map((row) => (
                   <tr key={row.work_date} className={tableRow}>
                     <th scope="row" className={cell}><Link className={textLink} href={`/trucking-production/workdays/${row.work_date}?${period.query}`}>{formatTicketDate(row.work_date)}</Link></th>
-                    <td className={cell}>{row.routes.map((route) => dispatchRoutes[route]).join(", ")}</td>
+                    <td className={cell}>{row.routes.join(", ")}</td>
                     {row.needs_review ? <td colSpan={4} className={cell + " text-amber-800"}>Needs review</td> : (
                       <>
                         <td className={cell}>{row.loads}</td>

@@ -5,6 +5,8 @@ const sections = [
   { key: "production", label: "Production", href: "/trucking-production" },
   { key: "productivity", label: "Driver productivity", href: "/trucking-production/productivity" },
   { key: "customers", label: "Customers & rates", href: "/trucking-production/customers" },
+  { key: "materials", label: "Materials & rates", href: "/trucking-production/materials" },
+  { key: "dispatches", label: "Dispatches & goals", href: "/trucking-production/dispatches" },
 ] as const;
 
 export function TruckingHeader({ active, title, description, query }: {

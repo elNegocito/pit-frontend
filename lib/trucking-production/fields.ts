@@ -1,48 +1,58 @@
-export const quantities = [
-  ["loads", "Loads", "1"],
-  ["ashgrove_tons", "Ashgrove tons", "0.0001"],
-  ["alumina_tons", "Alumina shale tons", "0.0001"],
-  ["silica_tons", "Silica shale tons", "0.0001"],
-  ["gp_tons", "GP/ASG R.M. tons", "0.0001"],
-  ["other_quantity", "Other material quantity", "0.0001"],
-  ["customer_tons", "Customer tons", "0.0001"],
-  ["customer_loads", "Customer loads", "1"],
-] as const;
-
-export const descriptions = [
-  ["truck", "Truck #", 80],
-  ["equipment", "Equipment", 80],
-  ["driver", "Driver", 120],
-  ["work_notes", "Work notes (e.g. 8HR)", 250],
-  ["other_material", "Other material (e.g. Sand)", 80],
-  ["excavation", "Excavation", 120],
-] as const;
-
-export const dispatchRoutes = {
-  ashgrove: "GP Ashgrove",
-  asg_rm: "ASG R.M.",
-  alumina_silica: "Amrize Alumina / Silica",
-  us_lime: "Amrize US Lime",
-  other: "Other / no dispatch goal",
-} as const;
-
-export type DispatchRoute = keyof typeof dispatchRoutes;
-
 export type ProductionCustomer = { id: string; name: string; rate_per_ton: number };
 
-export type ProductionEntry = Record<(typeof descriptions)[number][0], string> &
-  Record<(typeof quantities)[number][0], number> & {
-    id: string;
-    production_customer_id: string | null;
-    customer_rate_per_ton: number | null;
-    dispatch_route: DispatchRoute | null;
-    dispatch_loads: number | null;
-    adjustment: number;
-    gross_override: number | null;
-    driver_pay: number | null;
-    gross: number;
-    load_goal: number;
-  };
+export type ProductionMaterial = {
+  id: string;
+  name: string;
+  default_rate_per_ton: number;
+  active: boolean;
+};
+
+export type ProductionDispatch = {
+  id: string;
+  name: string;
+  default_load_goal: number;
+  active: boolean;
+};
+
+export type WorkdayMaterial = ProductionMaterial & { material_id: string; rate_per_ton: number };
+export type WorkdayDispatch = ProductionDispatch & { dispatch_id: string; load_goal: number };
+export type EntryMaterial = { material_id: string; tons: number };
+export type EntryDispatch = { dispatch_id: string; loads: number };
+export type EntryCustomer = {
+  customer_id: string;
+  tons: number;
+  loads: number;
+  rate_per_ton: number;
+};
+
+export type ProductionEntry = {
+  id: string;
+  work_date: string;
+  truck: string;
+  equipment: string;
+  driver: string;
+  loads: number;
+  work_notes: string;
+  excavation: string;
+  adjustment: number;
+  gross_override: number | null;
+  driver_pay: number | null;
+  gross: number;
+  load_goal: number;
+  // Legacy columns remain available during the compatibility period.
+  ashgrove_tons: number;
+  alumina_tons: number;
+  silica_tons: number;
+  gp_tons: number;
+  other_material: string;
+  other_quantity: number;
+  customer_tons: number;
+  customer_loads: number;
+  production_customer_id: string | null;
+  customer_rate_per_ton: number | null;
+  dispatch_route: string | null;
+  dispatch_loads: number | null;
+};
 
 export type ProductionDay = {
   work_date: string;

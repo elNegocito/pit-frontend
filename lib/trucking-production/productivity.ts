@@ -1,11 +1,10 @@
 import { mondayOf } from "./period";
-import type { DispatchRoute } from "./fields";
 
 export type DriverDay = {
   work_date: string;
   driver_key: string;
   driver: string;
-  routes: DispatchRoute[];
+  routes: string[];
   loads: number;
   goal: number;
   needs_review: boolean;

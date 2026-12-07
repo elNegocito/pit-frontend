@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { descriptions, dispatchRoutes, quantities, validDate } from "./fields";
+import { validDate } from "./fields";
 
 import { todayInPit } from "@/lib/timezone";
 import { isSaturday, mondayOf, reportPeriod } from "./period";
@@ -61,21 +61,82 @@ export async function saveProductionDay(_: Result, form: FormData): Promise<Resu
   const work_date = text(form, "work_date");
   if (!validDate(work_date)) return { error: "Choose a valid work date." };
   try {
-    const payload = {
-      work_date,
-      revenue_goal: isSaturday(work_date) ? 0 : number(form, "revenue_goal", 2, 9999999999, 0),
-      ashgrove_rate: number(form, "ashgrove_rate", 4, 99999, 0),
-      gp_rate: number(form, "gp_rate", 4, 99999, 0),
-      shale_rate: number(form, "shale_rate", 4, 99999, 0),
-    };
     const supabase = await createClient();
-    const { error, data } = await supabase.from("trucking_production_days").upsert(payload).select("work_date").single();
-    if (error || !data) return { error: "Could not save the production day." };
+    const parseRows = (key: string) => {
+      const raw = text(form, key);
+      const data = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(data)) throw new Error("Invalid workday rates or goals.");
+      return data;
+    };
+    const { error } = await supabase.rpc("save_trucking_production_day", {
+      p_work_date: work_date,
+      p_revenue_goal: isSaturday(work_date) ? 0 : number(form, "revenue_goal", 2, 9999999999, 0),
+      p_material_rates: parseRows("material_rates"),
+      p_dispatch_goals: parseRows("dispatch_goals"),
+    });
+    if (error) return { error: "Could not save the production day." };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not save the production day." };
   }
   revalidatePath(path);
   redirect(workdayUrl(form, work_date));
+}
+
+export async function addMissingWorkdayCatalogDefaults(_: Result, form: FormData): Promise<Result> {
+  await requireAdmin();
+  const work_date = text(form, "work_date");
+  if (!validDate(work_date)) return { error: "Choose a valid work date." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_trucking_workday_catalog_defaults", { p_work_date: work_date });
+  if (error) return { error: "Could not add the missing catalog items to this workday." };
+  revalidatePath(path);
+  redirect(`${path}/workdays/${work_date}/settings?${text(form, "period") === "week" ? `week=${mondayOf(work_date)}` : `month=${work_date.slice(0, 7)}`}`);
+}
+
+export async function saveProductionMaterial(_: Result, form: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = text(form, "id");
+  const name = text(form, "name");
+  if (!name || name.length > 120 || (id && !uuid.test(id))) return { error: "Enter a valid material name." };
+  try {
+    const rate = number(form, "default_rate_per_ton", 4, 99999, null);
+    if (rate === null) return { error: "Enter a default price per ton." };
+    const supabase = await createClient();
+    const table = supabase.from("trucking_production_materials");
+    const write = id ? table.update({ name, default_rate_per_ton: rate }).eq("id", id)
+      : table.insert({ name, default_rate_per_ton: rate });
+    const { error } = await write.select("id").single();
+    if (error?.code === "23505") return { error: "A material with that name already exists." };
+    if (error) return { error: "Could not save this material." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not save this material." };
+  }
+  revalidatePath(path);
+  revalidatePath(`${path}/materials`);
+  redirect(`${path}/materials`);
+}
+
+export async function saveProductionDispatch(_: Result, form: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = text(form, "id");
+  const name = text(form, "name");
+  if (!name || name.length > 120 || (id && !uuid.test(id))) return { error: "Enter a valid dispatch name." };
+  try {
+    const goal = number(form, "default_load_goal", 0, 9999999, null);
+    if (goal === null) return { error: "Enter a default daily load goal." };
+    const supabase = await createClient();
+    const table = supabase.from("trucking_production_dispatches");
+    const write = id ? table.update({ name, default_load_goal: goal }).eq("id", id)
+      : table.insert({ name, default_load_goal: goal });
+    const { error } = await write.select("id").single();
+    if (error?.code === "23505") return { error: "A dispatch with that name already exists." };
+    if (error) return { error: "Could not save this dispatch." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not save this dispatch." };
+  }
+  revalidatePath(path);
+  revalidatePath(`${path}/dispatches`);
+  redirect(`${path}/dispatches`);
 }
 
 export async function saveProductionEntry(_: Result, form: FormData): Promise<Result> {
@@ -91,38 +152,35 @@ export async function saveProductionEntry(_: Result, form: FormData): Promise<Re
       const { data, error } = await table.delete().eq("id", id).eq("work_date", work_date).select("id").single();
       if (error || !data) return { error: "Could not remove this entry." };
     } else {
-      const labels = Object.fromEntries(descriptions.map(([key, label, max]) => {
-        const value = text(form, key);
-        if (value.length > max || (key === "truck" && !value)) throw new Error(`Check the ${label} field.`);
-        return [key, value];
-      }));
-      const counts = Object.fromEntries(quantities.map(([key, , step]) =>
-        [key, number(form, key, step === "1" ? 0 : 4, 9999999, 0)],
-      ));
-      const customerId = text(form, "production_customer_id");
-      if (customerId && !uuid.test(customerId)) return { error: "Choose a valid production customer." };
-      const route = text(form, "dispatch_route");
-      if ((!route && !id) || (route && !Object.hasOwn(dispatchRoutes, route))) {
-        return { error: "Choose the truck entry’s dispatch route." };
-      }
-      const dispatchLoads = number(form, "dispatch_loads", 0, 9999999, null);
-      const scoredRoute = route && route !== "other";
-      if (scoredRoute && (dispatchLoads === null || dispatchLoads > Number(counts.loads))) {
-        return { error: "Enter dispatch loads between zero and the total loads." };
-      }
-      if (scoredRoute && !labels.driver) return { error: "Enter the driver assigned to this dispatch." };
+      const json = (key: string): unknown[] => {
+        const raw = text(form, key);
+        const value = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(value)) throw new Error(`Invalid ${key.replaceAll("_", " ")}.`);
+        return value;
+      };
+      const loads = number(form, "loads", 0, 9999999, 0)!;
+      const truck = text(form, "truck");
+      if (!truck || truck.length > 80) throw new Error("Check the Truck # field.");
       const payload = {
-        dispatch_route: route || null,
-        dispatch_loads: scoredRoute ? dispatchLoads : null,
-        production_customer_id: customerId || null,
-        ...labels, ...counts, work_date,
+        truck,
+        equipment: text(form, "equipment").slice(0, 80),
+        driver: text(form, "driver").slice(0, 120),
+        excavation: text(form, "excavation").slice(0, 120),
+        work_notes: text(form, "work_notes").slice(0, 250),
+        loads,
         adjustment: number(form, "adjustment", 6, 9999999, 0, true),
         gross_override: number(form, "gross_override", 6, 9999999, null, true),
         driver_pay: number(form, "driver_pay", 2, 9999999, null),
       };
-      const write = id ? table.update(payload).eq("id", id).eq("work_date", work_date) : table.insert(payload);
-      const { data, error } = await write.select("id").single();
-      if (error || !data) return { error: "Could not save this entry. Check that the production day exists." };
+      const { data, error } = await supabase.rpc("save_trucking_production_entry", {
+        p_work_date: work_date,
+        p_id: id || null,
+        p_entry: payload,
+        p_materials: json("materials"),
+        p_dispatches: json("dispatches"),
+        p_customers: json("customers"),
+      });
+      if (error || !data) return { error: error?.message ?? "Could not save this entry. Check that the production day exists." };
     }
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not save the entry." };

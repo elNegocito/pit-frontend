@@ -74,7 +74,7 @@ export default async function DriverProductivityPage({ searchParams }: PageProps
     <main className="w-full flex-1 px-4 py-6">
       <div className="mx-auto max-w-7xl space-y-5">
         <TruckingHeader active="productivity" title="Driver productivity" query={query}
-          description="Daily goals are 5 loads for GP Ashgrove, ASG R.M. and Amrize US Lime, and 8 for Amrize Alumina / Silica. Saturday loads count toward production only." />
+          description="Daily dispatch goals come from each workday’s saved dispatch settings. Saturday loads count toward production only." />
         <PeriodFilter path={path} period={period} />
         {days === null ? <p role="alert" className={`${card} p-4 text-red-700`}>Could not load driver productivity.</p> : (
           <>

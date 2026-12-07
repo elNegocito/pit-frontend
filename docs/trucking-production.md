@@ -1,18 +1,20 @@
 # Trucking production
 
-Admin-only from Dashboard → Trucking production. Apply the Trucking Production and customer rates migrations before deploying. The page and every server action require the admin role; the database tables and security-invoker reporting views also enforce it.
+Admin-only from Dashboard → Trucking production. Apply the Trucking Production, customer rates, and catalog/detail migrations before deploying. The page and every server action require the admin role; the database tables and security-invoker reporting views also enforce it.
 
 ## How the web version maps to the workbook
 
 - Create a day when it was actually worked. Reports show recorded days, loads, gross, goal, variance, attainment and cumulative results for a calendar month or a Monday–Sunday week. Saturday gross contributes to the accumulated production and the Saturday revenue goal is zero.
-- Enter truck, equipment, driver, loads and material/customer quantities. The daily rates start at $10.50 Ashgrove, $12.00 GP/ASG R.M., and $5.95 Alumina/Silica per ton. Other charges or credits are entered as an adjustment; a gross override replaces the formula. Driver pay is optional and is not calculated by or synced to Payroll.
-- In **Manage customers and rates**, add or edit a customer and price per ton. In a truck entry, select the customer and enter **Customer tons**. Amrize US Lime starts at $11 per ton. The first time an entry is assigned that customer it captures the current rate. Later catalog changes apply to new entries.
+- **Materials & rates** and **Dispatches & goals** hold catalog defaults. New workdays copy the active catalog values. Editing a workday changes only that day's prices and goals. Adding a catalog item does not modify existing workdays; when an admin edits an older workday, the page lists missing catalog items and offers to add them at their defaults.
+- In a truck entry, use **+ Add material**, **+ Add dispatch**, and **+ Add customer** to record multiple lines on one truck/driver entry. Material tonnage is multiplied by that workday's saved material rate. Dispatch loads feed driver productivity; their sum cannot exceed total loads. Customer tons are multiplied by the saved customer rate for that entry. The live gross preview updates as these lines and adjustments change. A gross override replaces the calculated gross.
+- In **Customers & rates**, add or edit a customer and price per ton. Amrize US Lime starts at $11 per ton. Each customer line captures its rate when saved; later catalog changes apply to new lines.
+- Truck, equipment, driver, and excavation values are remembered as unique suggestions when an entry is saved. They appear in the fields' autocomplete lists.
 ## Driver productivity
 
 Open **Driver productivity** from Trucking Production. The monthly view includes a team breakdown by week. The weekly and monthly views both rank drivers by eligible loads divided by their total goal and allow sorting from lowest to highest. Select a driver to inspect the load count, goal and result for each evaluated day.
 
-- For each new truck entry, record the dispatch route and how many of the total loads belong to that dispatch. Record zero for an assigned dispatch with no completed loads. Select **Other / no dispatch goal** for unrelated work.
-- GP Ashgrove, ASG R.M. and Amrize US Lime each have a daily goal of 5 loads. Amrize Alumina / Silica has a daily goal of 8. If a driver uses multiple trucks or runs multiple eligible routes in one day, their eligible loads are combined and the highest applicable daily goal is used.
+- Add one or more dispatch lines to each truck entry, with the number of total loads belonging to each dispatch. Record zero for an assigned dispatch with no completed loads. Add a zero-goal dispatch for unrelated work.
+- Default goals start at 5 loads for GP Ashgrove, ASG R.M. and Amrize US Lime, and 8 for Amrize Alumina / Silica. Workdays keep their own goals. If a driver uses multiple trucks or runs multiple eligible routes in one day, their eligible loads are combined and the highest applicable daily goal is used.
 - Historical records with a single recognized material use the recorded total loads. When a historical entry mixes eligible routes or other work without a separate dispatch count, that driver-day needs review before it contributes to the ranking.
 - Saturday loads and gross contribute to Trucking Production. Saturday is excluded from driver productivity.
 
@@ -28,11 +30,12 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f /path/outside/repo/october-production
 
 Review the target database before executing. The import is atomic and refuses to overwrite a day that already exists. Treat the generated SQL as private operational data. It includes only the 23 worked days in `Revenue Report` (not the four blank early-October tabs). It cross-checks the report gross for each day, imports cached gross overrides where the new calculation differs, and keeps values like `8HR` in work notes, not in the numeric load count. Expected workbook totals for October 2026: **$358,822.66 gross**, **$431,338.00 goal**, **−$72,515.34 variance**.
 
-Run the calculation and permission checks against a local migrated database:
+Run the calculation, catalog, permission, and migration checks against a local migrated database:
 
 ```sh
 psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/trucking_production.sql
 psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/trucking_driver_productivity.sql
+psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/trucking_production_catalogs.sql
 ```
 
 ## Local demo data
