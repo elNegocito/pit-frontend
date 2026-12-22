@@ -1,4 +1,4 @@
-export type Role = "admin" | "operator" | "payroll" | "ctal_viewer";
+export type Role = "admin" | "operator" | "payroll" | "ctal_viewer" | "dispatch_editor" | "dispatch_viewer";
 export type Payment = "ACCOUNT" | "COD";
 export type CodMethod = "CASH" | "CARD" | "CHECK";
 

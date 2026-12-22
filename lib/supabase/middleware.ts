@@ -13,6 +13,7 @@ const PROTECTED_PREFIXES = [
   "/trucking-production",
   "/ctal",
   "/roll-off",
+  "/dispatch",
 ];
 
 export async function updateSession(request: NextRequest) {

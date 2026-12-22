@@ -9,6 +9,7 @@ const adminTabs = [
   ["/dashboard", "PIT #2 ledger"],
   ["/trucking-production", "Trucking"],
   ["/ctal", "CTAL"],
+  ["/dispatch", "Dispatch"],
   ["/roll-off", "Roll-off dispatch"],
   ["/payroll", "Payroll"],
 ] as const;
