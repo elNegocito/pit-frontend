@@ -8,6 +8,7 @@ import { DriverCreateForm, DriverRowForm } from "@/components/payroll/DriverForm
 // Drivers listed by group, each with what sets their pay.
 const GROUPS: { model: PayModel; note: string }[] = [
   { model: "mixer", note: "Paid by the hour: each driver has their own rate (overtime 1.5x)." },
+  { model: "tandem", note: "Hourly pay with 1.5× overtime after 40 hours. Loads are recorded without commission." },
   { model: "trucking", note: "Paid a % of each load's revenue: each driver has their own %." },
   { model: "flatbed", note: `Fixed rates: ${PAY_MODELS.flatbed.revenuePct}% + $${PAY_MODELS.flatbed.hourlyRate}/h.` },
 ];
@@ -26,7 +27,7 @@ export default async function DriversPage() {
     <main className="w-full flex-1 px-4 py-6">
       <PayrollHeader
         title="Drivers"
-        subtitle="Pick the group first: mixer drivers get their own $ per hour, aggregate drivers their own %. New pay sheets start with that rate. Phone and email are used by Send."
+        subtitle="Pick the group first: Mixer and Tandem drivers get their own $ per hour, aggregate drivers their own %. New pay sheets start with that rate. Phone and email are used by Send."
         role={user.role}
         active="/payroll/drivers"
       />

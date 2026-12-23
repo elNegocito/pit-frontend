@@ -15,7 +15,7 @@ import {
   type LoadLine,
   type SheetInput,
 } from "@/lib/payroll/compute";
-import { DAY_LABELS, PAY_MODEL_KEYS, PAY_MODELS, sheetRates, type Day, type PayModel } from "@/lib/payroll/models";
+import { DAY_LABELS, PAY_MODEL_KEYS, PAY_MODELS, sheetRates, tandemRates, type Day, type PayModel } from "@/lib/payroll/models";
 import type { Driver, PaySheet } from "@/lib/payroll/types";
 
 // Form rows keep the raw text the user typed (revenue accepts "25.93*9.5").
@@ -136,6 +136,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
   );
 
   const model = PAY_MODELS[payModel];
+  const tandem = payModel === "tandem";
 
   /**
    * Switching model loads that model's template (rates, days, extras),
@@ -192,9 +193,9 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
     const loadLines: LoadLine[] = loads.map((l) => ({
       date: l.date,
       truck: l.truck,
-      revenue: model.byRevenue ? n(l.revenueRaw, `load-${l.key}`) : 0,
+      revenue: model.recordsRevenue ? n(l.revenueRaw, `load-${l.key}`) : 0,
       load_number: l.load_number,
-      company: model.byRevenue ? l.company : "",
+      company: model.recordsRevenue ? l.company : "",
       extra: model.extraLabel ? l.extra : "",
       yards: model.extraLabel ? 0 : n(l.yardsRaw, `yards-${l.key}`),
     }));
@@ -205,10 +206,11 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
       // Client rule: extras always add (no deductions on a pay sheet).
       deduction: false,
     }));
-    const pct = n(pctRaw, "pct");
-    const rate = n(rateRaw, "rate");
-    const ot = otRaw.trim() === "" ? null : n(otRaw, "ot");
-    const otThreshold = n(otThresholdRaw, "otThreshold");
+    const pct = tandem ? 0 : n(pctRaw, "pct");
+    const hourly = n(rateRaw, "rate");
+    const rate = tandem ? tandemRates(hourly).hourly : hourly;
+    const ot = tandem ? tandemRates(hourly).ot : otRaw.trim() === "" ? null : n(otRaw, "ot");
+    const otThreshold = tandem ? model.otThreshold : n(otThresholdRaw, "otThreshold");
     const perYard = !yardBonus || perYardRaw.trim() === "" ? null : n(perYardRaw, "perYard");
     const filled = loadLines.filter(isFilledLoad);
     const totals = computeTotals({
@@ -222,7 +224,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
       adjustments: adjLines,
     });
     return { bad, loadLines, hourLines, adjLines, pct, rate, ot, otThreshold, perYard, totals };
-  }, [model, loads, hours, adjustments, pctRaw, rateRaw, otRaw, otThresholdRaw, perYardRaw, yardBonus]);
+  }, [model, tandem, loads, hours, adjustments, pctRaw, rateRaw, otRaw, otThresholdRaw, perYardRaw, yardBonus]);
 
   const t = parsed.totals;
 
@@ -336,26 +338,34 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
             $ / hour
             <input value={rateRaw} onChange={(e) => setRateRaw(e.target.value)} inputMode="decimal" className={`mt-1 w-20 ${cell}${red("rate")}`} />
           </label>
-          <label className="font-medium">
-            OT $ / hour <span className="font-normal text-zinc-400">(blank = no OT)</span>
-            <input value={otRaw} onChange={(e) => setOtRaw(e.target.value)} inputMode="decimal" className={`mt-1 w-20 ${cell}${red("ot")}`} />
-          </label>
-          {otRaw.trim() !== "" && (
-            <label className="font-medium">
-              OT after (hours)
-              <input
-                value={otThresholdRaw}
-                onChange={(e) => setOtThresholdRaw(e.target.value)}
-                inputMode="decimal"
-                className={`mt-1 w-20 ${cell}${red("otThreshold")}`}
-              />
-            </label>
+          {tandem ? (
+            <p className="text-sm text-zinc-600">
+              OT {money(parsed.ot ?? 0)}/h (1.5× after 40 hours) · Revenue is for reference only.
+            </p>
+          ) : (
+            <>
+              <label className="font-medium">
+                OT $ / hour <span className="font-normal text-zinc-400">(blank = no OT)</span>
+                <input value={otRaw} onChange={(e) => setOtRaw(e.target.value)} inputMode="decimal" className={`mt-1 w-20 ${cell}${red("ot")}`} />
+              </label>
+              {otRaw.trim() !== "" && (
+                <label className="font-medium">
+                  OT after (hours)
+                  <input
+                    value={otThresholdRaw}
+                    onChange={(e) => setOtThresholdRaw(e.target.value)}
+                    inputMode="decimal"
+                    className={`mt-1 w-20 ${cell}${red("otThreshold")}`}
+                  />
+                </label>
+              )}
+              <p className="text-xs text-zinc-500">
+                Defaults for {model.label}: {model.byRevenue ? `${model.revenuePct}% · ` : ""}${model.hourlyRate}/h
+                {model.otRate !== null && ` · OT $${model.otRate}/h after ${model.otThreshold} h`}
+                {model.perYardRate !== null && ` · optional $${model.perYardRate} per yard`}
+              </p>
+            </>
           )}
-          <p className="text-xs text-zinc-500">
-            Defaults for {model.label}: {model.byRevenue ? `${model.revenuePct}% · ` : ""}${model.hourlyRate}/h
-            {model.otRate !== null && ` · OT $${model.otRate}/h after ${model.otThreshold} h`}
-            {model.perYardRate !== null && ` · optional $${model.perYardRate} per yard`}
-          </p>
         </div>
       </section>
 
@@ -365,7 +375,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
           <div>
             <h2 className="text-sm font-semibold">Loads</h2>
             <p className="text-xs text-zinc-500">
-              {model.byRevenue ? "Revenue accepts a formula like 25.93*9.5 · " : ""}empty rows are ignored
+              {model.recordsRevenue ? "Revenue accepts a formula like 25.93*9.5 · " : ""}empty rows are ignored
             </p>
           </div>
           <div className="flex items-end gap-2 text-sm">
@@ -389,20 +399,20 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className={`w-full text-sm ${model.byRevenue ? "min-w-[860px]" : "min-w-[480px]"}`}>
+          <table className={`w-full text-sm ${model.recordsRevenue ? "min-w-[860px]" : "min-w-[480px]"}`}>
             <thead className="text-left text-xs text-zinc-500 uppercase">
               <tr>
                 <th className="py-1 pr-2">#</th>
                 <th className="py-1 pr-2">Date</th>
                 <th className="py-1 pr-2">Truck #</th>
-                {model.byRevenue && (
+                {model.recordsRevenue && (
                   <>
                     <th className="py-1 pr-2">Revenue</th>
-                    <th className="py-1 pr-2 text-right">Pay @ {num(parsed.pct)}%</th>
+                    {model.byRevenue && <th className="py-1 pr-2 text-right">Pay @ {num(parsed.pct)}%</th>}
                   </>
                 )}
                 <th className="py-1 pr-2">Ticket #</th>
-                {model.byRevenue && <th className="py-1 pr-2">Company</th>}
+                {model.recordsRevenue && <th className="py-1 pr-2">Company</th>}
                 <th className="py-1 pr-2">{model.extraLabel ?? "Yards"}</th>
                 <th />
               </tr>
@@ -426,7 +436,7 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
                         className={`${cell} w-20${l.truck && truck && l.truck !== truck ? " border-amber-400! bg-amber-50!" : ""}`}
                       />
                     </td>
-                    {model.byRevenue && (
+                    {model.recordsRevenue && (
                       <>
                         <td className="py-0.5 pr-2">
                           <input
@@ -440,15 +450,15 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
                             <span className="ml-1 text-xs text-zinc-500">= {money(rev)}</span>
                           )}
                         </td>
-                        <td className="py-0.5 pr-2 text-right tabular-nums text-zinc-600">
+                        {model.byRevenue && <td className="py-0.5 pr-2 text-right tabular-nums text-zinc-600">
                           {rev ? money((rev * parsed.pct) / 100) : ""}
-                        </td>
+                        </td>}
                       </>
                     )}
                     <td className="py-0.5 pr-2">
                       <input value={l.load_number} onChange={(e) => updateLoad(l.key, { load_number: e.target.value })} maxLength={40} className={`${cell} w-28`} />
                     </td>
-                    {model.byRevenue && (
+                    {model.recordsRevenue && (
                       <td className="py-0.5 pr-2">
                         <input value={l.company} onChange={(e) => updateLoad(l.key, { company: e.target.value })} maxLength={120} className={`${cell} w-full min-w-40`} />
                       </td>
@@ -486,10 +496,10 @@ export function PaySheetForm({ drivers, sheet, template, defaultDriverId, defaul
                 <td className="py-1.5 pr-2 text-xs uppercase" colSpan={3}>
                   Totals ({t.loadsCount} loads)
                 </td>
-                {model.byRevenue ? (
+                {model.recordsRevenue ? (
                   <>
                     <td className="py-1.5 pr-2 tabular-nums">{money(t.totalRevenue)}</td>
-                    <td className="py-1.5 pr-2 text-right tabular-nums">{money(t.loadsPay)}</td>
+                    {model.byRevenue && <td className="py-1.5 pr-2 text-right tabular-nums">{money(t.loadsPay)}</td>}
                     <td colSpan={4} />
                   </>
                 ) : (

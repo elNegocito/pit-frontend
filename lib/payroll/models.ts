@@ -1,10 +1,10 @@
-// The three pay models from the client's Excel "PAYROLL MODELOS" (one tab
+// The pay models from the client's Excel "PAYROLL MODELOS" (one tab
 // per model), with the client's later changes (mixer paid per yard,
 // "trucking" shown as Aggregate). They are the defaults of a new sheet: rates and extras are
 // copied onto each sheet and can be adjusted there without touching older
 // sheets.
 
-export type PayModel = "flatbed" | "mixer" | "trucking";
+export type PayModel = "flatbed" | "mixer" | "trucking" | "tandem";
 
 export const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
 export type Day = (typeof DAYS)[number];
@@ -31,6 +31,8 @@ export interface PayModelConfig {
    * its loads have no revenue / company and pay per yard instead.
    */
   byRevenue: boolean;
+  /** Tandem records revenue and company without paying a commission. */
+  recordsRevenue: boolean;
   /**
    * Default $ per yard for the optional "EXTRA PER YARD" bonus (a checkbox on
    * the sheet, off by default); null = the model has no per-yard bonus.
@@ -58,6 +60,7 @@ export const PAY_MODELS: Record<PayModel, PayModelConfig> = {
     otRate: null,
     otThreshold: 40,
     byRevenue: true,
+    recordsRevenue: true,
     perYardRate: null,
     driverRate: null,
     extraLabel: "Zone",
@@ -78,6 +81,7 @@ export const PAY_MODELS: Record<PayModel, PayModelConfig> = {
     otRate: 42,
     otThreshold: 40,
     byRevenue: false,
+    recordsRevenue: false,
     perYardRate: 0.25,
     driverRate: "hourly",
     extraLabel: null,
@@ -97,8 +101,29 @@ export const PAY_MODELS: Record<PayModel, PayModelConfig> = {
     otRate: null,
     otThreshold: 40,
     byRevenue: true,
+    recordsRevenue: true,
     perYardRate: null,
     driverRate: "pct",
+    extraLabel: "Tons",
+    loadRows: 25,
+    days: ["MON", "TUE", "WED", "THU", "FRI", "SAT"],
+    adjustments: [
+      "SAFETY MEETING PAY",
+      "BAD WEATHER PAY",
+      "PAYROLL ERROR",
+      "WEEKLY GROSS WAGE BONUS",
+    ],
+  },
+  tandem: {
+    label: "Tandem",
+    revenuePct: 0,
+    hourlyRate: 28,
+    otRate: 42,
+    otThreshold: 40,
+    byRevenue: false,
+    recordsRevenue: true,
+    perYardRate: null,
+    driverRate: "hourly",
     extraLabel: "Tons",
     loadRows: 25,
     days: ["MON", "TUE", "WED", "THU", "FRI", "SAT"],
@@ -120,6 +145,11 @@ export function isPayModel(v: unknown): v is PayModel {
 /** Overtime pays 1.5x the hourly rate ($28 -> $42). */
 export const OT_MULTIPLIER = 1.5;
 
+export function tandemRates(rate: number) {
+  const cents = Math.round(rate * 100);
+  return { hourly: cents / 100, ot: Math.round(cents * OT_MULTIPLIER) / 100 };
+}
+
 /**
  * Rates a new sheet starts with: the driver's own rate when the group has
  * one and it is set, else the model default. With overtime, OT = 1.5x hourly.
@@ -130,6 +160,7 @@ export function sheetRates(
 ): { hourly: number; pct: number; ot: number | null } {
   const m = PAY_MODELS[model];
   const hourly = (m.driverRate === "hourly" ? own?.hourly_rate : null) ?? m.hourlyRate;
+  if (model === "tandem") return { ...tandemRates(hourly), pct: 0 };
   const pct = (m.driverRate === "pct" ? own?.revenue_pct : null) ?? m.revenuePct;
   const ot = m.otRate === null ? null : Math.round(hourly * OT_MULTIPLIER * 100) / 100;
   return { hourly, pct, ot };

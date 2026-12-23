@@ -15,7 +15,7 @@ const PAGE_SIZE = 50;
 // The week's view lists every current sheet on one page (a handful per driver).
 const CURRENT_LIMIT = 1000;
 // Same order as the Drivers page.
-const GROUPS: PayModel[] = ["mixer", "trucking", "flatbed"];
+const GROUPS: PayModel[] = ["mixer", "tandem", "trucking", "flatbed"];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const LIST_SELECT =

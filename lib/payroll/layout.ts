@@ -25,9 +25,11 @@ export function loadColumns(s: PaySheet): LoadColumn[] {
     { header: "Date", cell: (l) => d(l.date), total: "" },
     { header: "Truck #", cell: (l) => l.truck, total: "" },
   ];
+  if (model.recordsRevenue) {
+    cols.push({ header: "Revenue", right: true, cell: (l) => money(l.revenue), total: money(s.total_revenue) });
+  }
   if (model.byRevenue) {
     cols.push(
-      { header: "Revenue", right: true, cell: (l) => money(l.revenue), total: money(s.total_revenue) },
       {
         header: `Driver pay @ ${num(s.revenue_pct)}%`,
         right: true,
@@ -37,7 +39,7 @@ export function loadColumns(s: PaySheet): LoadColumn[] {
     );
   }
   cols.push({ header: "Ticket #", cell: (l) => l.load_number, total: "" });
-  if (model.byRevenue) cols.push({ header: "Company", cell: (l) => l.company, total: "" });
+  if (model.recordsRevenue) cols.push({ header: "Company", cell: (l) => l.company, total: "" });
   cols.push(
     model.extraLabel
       ? { header: model.extraLabel, cell: (l) => l.extra, total: "" }

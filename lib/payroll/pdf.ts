@@ -23,7 +23,9 @@ export function sheetSummary(s: PaySheet): string {
     `Pay date: ${d(s.pay_date)}${period}`,
     PAY_MODELS[s.pay_model].byRevenue
       ? `Loads: ${s.loads_count} - Pay for loads: ${money(s.loads_pay)}`
-      : `Loads: ${s.loads_count} - Yards: ${num(s.total_yards)} - Extra per yard: ${money(s.yards_pay)}`,
+      : s.pay_model === "tandem"
+        ? `Loads: ${s.loads_count}`
+        : `Loads: ${s.loads_count} - Yards: ${num(s.total_yards)} - Extra per yard: ${money(s.yards_pay)}`,
     `Hours: ${num(s.total_hours)} - Pay for hours: ${money(s.regular_pay + s.ot_pay)}`,
     `TOTAL PAY: ${money(s.total_pay)}`,
   ].join("\n");
